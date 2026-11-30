@@ -16,7 +16,7 @@ final class InterfaceNavigation {
         ESTRATEGIAS.put(InterfazUsuario.CIUDADANO,host->new Intent(host,HomeActivity.class));
         ESTRATEGIAS.put(InterfazUsuario.ALCALDIA,host->new Intent(host,MunicipalActivity.class));
         ESTRATEGIAS.put(InterfazUsuario.ADMINISTRADOR,host->new Intent(host,AdminActivity.class));
-        ESTRATEGIAS.put(InterfazUsuario.OPERATIVA,host->new Intent(host,OperationsActivity.class).putExtra("page","Bandeja operativa"));
+        ESTRATEGIAS.put(InterfazUsuario.OPERATIVA,host->new Intent(host,PatrolActivity.class));
     }
     static void elegir(Activity host,InterfazUsuario interfaz){
         if(!SessionStore.selectRole(host,interfaz.rol)){selector(host);return;}

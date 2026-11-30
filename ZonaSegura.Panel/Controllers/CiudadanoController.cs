@@ -23,13 +23,23 @@ public sealed class CiudadanoController(ZonaApi api):SesionController
         try{await Tipos(model,ct);}catch(Exception e)when(ErrorServicio(e)){ModelState.AddModelError("",Mensaje(e));}
         return View(model);
     }
-    [HttpPost]public async Task<IActionResult> CrearReporte([Bind("Descripcion,TipoIncidenteId,Latitud,Longitud,SolicitudId")]CrearReporteCiudadanoModel model,CancellationToken ct)
+    [HttpPost]public async Task<IActionResult> CrearReporte([Bind("Descripcion,TipoIncidenteId,OtroTipoIncidente,Latitud,Longitud,SolicitudId")]CrearReporteCiudadanoModel model,CancellationToken ct)
     {
         if(!Guid.TryParse(model.SolicitudId,out _))ModelState.AddModelError("","La solicitud no es válida. Abre nuevamente Crear reporte.");
         try{
             await Tipos(model,ct);
+            var tipo=model.Tipos.FirstOrDefault(item=>item.Id==model.TipoIncidenteId);
+            if(tipo is null)ModelState.AddModelError(nameof(model.TipoIncidenteId),"Selecciona una categoría activa.");
+            var descripcion=model.Descripcion?.Trim()??"";
+            if(descripcion.Length<10)ModelState.AddModelError(nameof(model.Descripcion),"Describe el incidente con al menos 10 caracteres.");
+            if(string.Equals(tipo?.Nombre.Trim(),"Otros",StringComparison.OrdinalIgnoreCase)){
+                var otro=model.OtroTipoIncidente?.Trim();
+                if(string.IsNullOrEmpty(otro))ModelState.AddModelError(nameof(model.OtroTipoIncidente),"Especifica el tipo de incidente.");
+                else descripcion=$"Otros: {otro}\n\n{descripcion}";
+            }
+            if(descripcion.Length>2000)ModelState.AddModelError(nameof(model.Descripcion),"El tipo escrito y la descripción deben sumar como máximo 2000 caracteres.");
             if(ModelState.IsValid){
-                var reporte=await api.Send<ReporteCiudadano>(HttpMethod.Post,"api/reportes",new{Descripcion=model.Descripcion.Trim(),model.TipoIncidenteId,model.Latitud,model.Longitud},true,ct,model.SolicitudId);
+                var reporte=await api.Send<ReporteCiudadano>(HttpMethod.Post,"api/reportes",new{Descripcion=descripcion,model.TipoIncidenteId,model.Latitud,model.Longitud},true,ct,model.SolicitudId);
                 TempData["Exito"]=$"Reporte #{reporte.Id} registrado. Puedes seguir su estado en Mis reportes.";
                 return RedirectToAction(nameof(Index));
             }

@@ -31,6 +31,13 @@ public sealed class PanelModel
 }
 public sealed record Recurso(int Id,string Nombre,string Tipo,int UnidadId,bool Disponible,bool Activo);
 public sealed record Unidad(int Id,string Nombre,bool Activo);
+public sealed record UsuarioOperativo(int Id,string Nombre,int? UnidadId,string? UnidadNombre);
+public sealed class UnidadesOperativasModel
+{
+    public List<Unidad> Unidades{get;set;}=[];
+    public List<UsuarioOperativo> Usuarios{get;set;}=[];
+    public string? Error{get;set;}
+}
 public sealed record Caso(int Id,string Descripcion,string Estado,string TipoIncidenteNombre,List<Recurso> RecursosDisponibles);
 public sealed record Revision(int Id,string Descripcion,string Estado,string TipoIncidenteNombre,int Confirmaciones,int VotosNegativos,int ConfirmacionesRequeridas,string? OrigenValidacion,bool YaVoto,long? DistanciaMetros,double? Latitud,double? Longitud);
 public sealed record Orden(int Id,int ReporteId,string Descripcion,string Estado,string TipoIncidenteNombre,int RecursoId,string RecursoNombre,int UnidadId,string UnidadNombre,string TipoOrden,string Instrucciones,string EstadoOrden,string? Resultado,double Latitud,double Longitud,string FechaUtc,string? CierreUtc,int AvisoId,string EstadoNotificacion);

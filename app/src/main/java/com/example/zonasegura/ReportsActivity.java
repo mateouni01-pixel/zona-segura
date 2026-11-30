@@ -54,9 +54,11 @@ public final class ReportsActivity extends AppCompatActivity {
                 }).start();
             });
     private EditText draftField;
+    private EditText otherTypeField;
     private Spinner typeField;
     private ArrayList<Integer> typeIds;
     private String draftText = "";
+    private String draftOtherType = "";
     private int draftType;
     private MaterialButton refresh;
     private android.location.LocationListener reportLocationListener;
@@ -76,6 +78,7 @@ public final class ReportsActivity extends AppCompatActivity {
         creating = getIntent().getBooleanExtra(EXTRA_CREATE_REPORT, false);
         if (state != null) {
             draftText = state.getString("description", "");
+            draftOtherType = state.getString("otherType", "");
             draftType = state.getInt("type");
             evidenceReport = state.getInt("evidenceReport");
             location = state.getParcelable("location");
@@ -167,6 +170,7 @@ public final class ReportsActivity extends AppCompatActivity {
 
     private void rememberDraft() {
         if (draftField != null) draftText = draftField.getText().toString();
+        if (otherTypeField != null) draftOtherType = otherTypeField.getText().toString();
         if (typeField != null && typeField.getSelectedItemPosition() >= 0)
             draftType = typeIds.get(typeField.getSelectedItemPosition());
     }
@@ -175,6 +179,7 @@ public final class ReportsActivity extends AppCompatActivity {
         super.onSaveInstanceState(state);
         rememberDraft();
         state.putString("description", draftText);
+        state.putString("otherType", draftOtherType);
         state.putInt("type", draftType);
         state.putInt("evidenceReport", evidenceReport);
         state.putParcelable("location", location);
@@ -183,6 +188,7 @@ public final class ReportsActivity extends AppCompatActivity {
     private void clearResults() {
         rememberDraft();
         draftField = null;
+        otherTypeField = null;
         typeField = null;
         if (content.getChildCount() > 3) content.removeViews(3, content.getChildCount() - 3);
     }
@@ -219,6 +225,30 @@ public final class ReportsActivity extends AppCompatActivity {
             typesInput.setMinimumHeight(dp(52));
             typesInput.setPadding(dp(12), 0, dp(12), 0);
             content.addView(typesInput);
+            TextView otherTypeLabel = label("Especifica el tipo de incidente");
+            otherTypeLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            EditText otherType = new EditText(this);
+            otherTypeField = otherType;
+            otherType.setId(View.generateViewId());
+            otherTypeLabel.setLabelFor(otherType.getId());
+            otherType.setHint("Escribe qué tipo de incidente ocurrió");
+            otherType.setSingleLine(true);
+            otherType.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(100)});
+            otherType.setText(draftOtherType);
+            otherType.setBackgroundResource(R.drawable.civic_card);
+            otherType.setPadding(dp(14), dp(12), dp(14), dp(12));
+            content.addView(otherType);
+            Runnable updateOtherType = () -> {
+                boolean other = "Otros".equalsIgnoreCase(names.get(typesInput.getSelectedItemPosition()).trim());
+                otherTypeLabel.setVisibility(other ? View.VISIBLE : View.GONE);
+                otherType.setVisibility(other ? View.VISIBLE : View.GONE);
+                otherType.setEnabled(other);
+            };
+            typesInput.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+                @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) { updateOtherType.run(); }
+                @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+            });
+            updateOtherType.run();
             TextView descriptionLabel = label("Descripción");
             descriptionLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             EditText description = new EditText(this);
@@ -234,8 +264,29 @@ public final class ReportsActivity extends AppCompatActivity {
             description.setPadding(dp(14), dp(12), dp(14), dp(12));
             content.addView(description);
             MaterialButton send = button("Guardar y sincronizar reporte", null);
-            send.setOnClickListener(view -> submit(send, ids.get(typesInput.getSelectedItemPosition()),
-                    description.getText().toString().trim()));
+            send.setOnClickListener(view -> {
+                String text = description.getText().toString().trim();
+                if (text.length() < 10) {
+                    description.setError("Describe el incidente con al menos 10 caracteres.");
+                    description.requestFocus();
+                    return;
+                }
+                if ("Otros".equalsIgnoreCase(names.get(typesInput.getSelectedItemPosition()).trim())) {
+                    String customType = otherType.getText().toString().trim();
+                    if (customType.isEmpty()) {
+                        otherType.setError("Especifica el tipo de incidente.");
+                        otherType.requestFocus();
+                        return;
+                    }
+                    text = "Otros: " + customType + "\n\n" + text;
+                    if (text.length() > 2000) {
+                        description.setError("El tipo escrito y la descripción deben sumar como máximo 2000 caracteres.");
+                        description.requestFocus();
+                        return;
+                    }
+                }
+                submit(send, ids.get(typesInput.getSelectedItemPosition()), text);
+            });
             if(foreground&&location==null&&!gpsAttempted)requestGps();
         } else if (creating) {
             label("No hay tipos de incidente guardados. Conéctate una vez y pulsa Actualizar para descargar el catálogo.");
@@ -299,6 +350,29 @@ public final class ReportsActivity extends AppCompatActivity {
         state.setBackground(badge);
         state.setPadding(dp(10), dp(4), dp(10), dp(4));
         card.addView(state, new LinearLayout.LayoutParams(-2, -2));
+        TextView validation = new TextView(this);
+        StringBuilder summary = new StringBuilder();
+        if (report.has("confirmaciones")) {
+            int count = report.optInt("confirmaciones");
+            summary.append(count).append(count == 1 ? " ciudadano confirmó" : " ciudadanos confirmaron")
+                    .append(" · Se requieren ").append(report.optInt("confirmacionesRequeridas", 3));
+            JSONArray voters = report.optJSONArray("ciudadanosValidadores");
+            if (voters != null) for (int index = 0; index < voters.length(); index++)
+                summary.append("\n• ").append(voters.optString(index));
+            if (count == 0) summary.append("\nAún no hay confirmaciones ciudadanas.");
+            JSONObject review = report.optJSONObject("verificacionAdministrador");
+            if (review != null) {
+                summary.append(review.optBoolean("confirma") ? "\nValidado por administrador: " : "\nRechazado por administrador: ")
+                        .append(review.optString("nombre"));
+            } else if (count >= report.optInt("confirmacionesRequeridas", 3)) {
+                summary.append("\nValidación comunitaria alcanzada. Sin revisión administrativa registrada.");
+            } else summary.append("\nSin revisión administrativa registrada.");
+        } else summary.append("Actualiza con conexión para consultar las validaciones del reporte.");
+        validation.setText(summary.toString());
+        validation.setTextSize(15);
+        validation.setTextColor(getColor(R.color.login_text));
+        validation.setPadding(0, dp(12), 0, dp(8));
+        card.addView(validation);
         MaterialButton photo = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
         photo.setText("Adjuntar fotografía");
         photo.setOnClickListener(v -> {
@@ -422,8 +496,10 @@ public final class ReportsActivity extends AppCompatActivity {
                     location = null;
                     gpsAttempted=false;
                     draftField = null;
+                    otherTypeField = null;
                     typeField = null;
                     draftText = "";
+                    draftOtherType = "";
                     draftType = 0;
                     creating = false;
                     getIntent().putExtra(EXTRA_CREATE_REPORT, false);

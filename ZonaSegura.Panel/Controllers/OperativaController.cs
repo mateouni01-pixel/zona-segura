@@ -9,9 +9,10 @@ public sealed class OperativaController(ZonaApi api):SesionController
 {
     private static bool ErrorServicio(Exception e)=>e is ApiException or HttpRequestException or TaskCanceledException;
     private static string Mensaje(Exception e)=>e is ApiException?e.Message:"No se pudo consultar la API. Revisa tu conexión y vuelve a intentar.";
-    [HttpGet]public async Task<IActionResult> Index(CancellationToken ct)
+    [HttpGet]public async Task<IActionResult> Index(CancellationToken ct,string estado="ASIGNADA")
     {
-        var model=new BandejaOperativaModel();
+        if(estado is not ("ASIGNADA" or "ATENDIDA" or "TODAS"))return BadRequest();
+        var model=new BandejaOperativaModel{Estado=estado};
         try{model.Ordenes=await api.Get<List<Orden>>("api/operativa/ordenes",ct);}
         catch(Exception e)when(ErrorServicio(e)){model.Error=Mensaje(e);}
         return View(model);

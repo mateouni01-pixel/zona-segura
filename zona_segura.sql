@@ -310,5 +310,12 @@ CREATE TABLE dbo.AuditoriaAdministrativa (
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Auditoria_Usuario' AND object_id=OBJECT_ID(N'dbo.AuditoriaAdministrativa'))
     CREATE INDEX IX_Auditoria_Usuario ON dbo.AuditoriaAdministrativa(id_usuario_objetivo,id_auditoria DESC);
 
+INSERT dbo.TiposIncidente(nombre, activo)
+SELECT catalogo.nombre, 1
+FROM (VALUES (N'Alumbrado público'), (N'Infraestructura peligrosa'),
+             (N'Asalto'), (N'Confrontamiento'), (N'Manifestación'),
+             (N'Accidente de tránsito'), (N'Otros')) AS catalogo(nombre)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.TiposIncidente existente WHERE existente.nombre = catalogo.nombre);
+
 COMMIT TRANSACTION;
 GO

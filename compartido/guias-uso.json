@@ -157,9 +157,15 @@
           "botones": [
             {
               "boton": "Mis reportes",
-              "funcion": "Muestra únicamente los incidentes registrados con tu cuenta y su estado de atención.",
+              "funcion": "Muestra tus incidentes, su estado, cuántos ciudadanos confirmaron y la decisión del administrador cuando exista.",
               "requisito": "",
               "resultado": ""
+            },
+            {
+              "boton": "Ver quiénes confirmaron",
+              "funcion": "Despliega los nombres de los ciudadanos que confirmaron tu reporte.",
+              "requisito": "El reporte debe tener al menos una confirmación positiva.",
+              "resultado": "La revisión administrativa se muestra aparte, con nombre, fecha y resultado de confirmación o rechazo."
             },
             {
               "boton": "Crear reporte",
@@ -460,8 +466,8 @@
             },
             {
               "boton": "Asociar cuenta",
-              "funcion": "Vincula el ID de una cuenta a la unidad.",
-              "requisito": "La cuenta debe tener el rol Unidad Operativa.",
+              "funcion": "Vincula a la unidad la cuenta elegida en el selector de ID y nombre. El listado muestra también su unidad actual.",
+              "requisito": "Selecciona una cuenta activa, sin sanción y con rol Unidad Operativa. Las cuentas sin unidad se muestran disponibles para asociar.",
               "resultado": "La cuenta podrá ver las órdenes de esa unidad activa."
             },
             {
@@ -640,8 +646,8 @@
           "titulo": "Usuarios y permisos",
           "botones": [
             {
-              "boton": "Inicio",
-              "funcion": "Muestra los accesos a usuarios, validación, moderación y auditoría.",
+              "boton": "Inicio, mapa y reportes",
+              "funcion": "Muestra los siete indicadores, filtros, mapa de incidentes, zonas críticas y reportes del área visible, junto a los accesos a usuarios, validación, moderación y auditoría.",
               "requisito": "",
               "resultado": ""
             },
@@ -865,7 +871,7 @@
       "rol": "UNIDAD_OPERATIVA",
       "web": [
         {
-          "titulo": "Órdenes y avisos",
+          "titulo": "Patrulla · Órdenes y avisos",
           "botones": [
             {
               "boton": "Órdenes de mi unidad",
@@ -878,6 +884,18 @@
               "funcion": "Vuelve a consultar las órdenes y sus estados.",
               "requisito": "Conexión al servidor.",
               "resultado": ""
+            },
+            {
+              "boton": "En atención / Atendidas / Todas",
+              "funcion": "Filtra las órdenes y el mapa de tu unidad. Atendidas muestra el resultado de las intervenciones cerradas.",
+              "requisito": "",
+              "resultado": "El resumen conserva los totales de la unidad."
+            },
+            {
+              "boton": "Ver ubicación del incidente",
+              "funcion": "Centra el mapa de la bandeja en la orden seleccionada.",
+              "requisito": "Conexión para cargar el mapa.",
+              "resultado": "Muestra el punto del incidente y el recurso asignado."
             },
             {
               "boton": "Marcar aviso como leído",
@@ -907,28 +925,34 @@
       ],
       "android": [
         {
-          "titulo": "Bandeja de la unidad",
+          "titulo": "Patrulla · Bandeja de la unidad",
           "botones": [
             {
-              "boton": "Bandeja operativa",
+              "boton": "Patrulla / Unidad Operativa",
               "funcion": "Muestra las órdenes de la unidad a la que está asociada tu cuenta.",
               "requisito": "Personal de Alcaldía debe asociarte a una unidad activa.",
               "resultado": ""
             },
             {
-              "boton": "Actualizar",
+              "boton": "Actualizar bandeja",
               "funcion": "Vuelve a consultar las órdenes.",
               "requisito": "Conexión al servidor; la bandeja también se refresca periódicamente.",
               "resultado": ""
             },
             {
-              "boton": "Ver ubicación del incidente",
+              "boton": "En atención / Atendidas",
+              "funcion": "Alterna entre órdenes activas y el historial de intervenciones con su resultado.",
+              "requisito": "",
+              "resultado": "El resumen indica órdenes en atención, atendidas y avisos sin leer."
+            },
+            {
+              "boton": "Abrir ubicación del incidente",
               "funcion": "Abre la ubicación del incidente en una aplicación de mapas instalada.",
               "requisito": "",
               "resultado": ""
             },
             {
-              "boton": "Marcar aviso como leído",
+              "boton": "Confirmar lectura del aviso",
               "funcion": "Registra la lectura del aviso por tu unidad.",
               "requisito": "",
               "resultado": "Leer el aviso no cierra la orden."
@@ -939,13 +963,13 @@
           "titulo": "Registrar atención",
           "botones": [
             {
-              "boton": "Registrar atención y cerrar",
+              "boton": "Registrar atención",
               "funcion": "Abre el formulario para describir el resultado.",
               "requisito": "Orden asignada a tu unidad.",
               "resultado": ""
             },
             {
-              "boton": "Guardar",
+              "boton": "Confirmar atención",
               "funcion": "Confirma el resultado de atención.",
               "requisito": "Texto de 10 a 2000 caracteres y orden que admita cierre.",
               "resultado": "La orden y el reporte quedan atendidos; el recurso se libera para otra intervención."

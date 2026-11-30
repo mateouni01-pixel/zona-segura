@@ -120,6 +120,8 @@ function Test-Verificacion($Api, $AuthorSession, $ReportInput) {
     $new=Request $base 'POST' '/api/reportes' $ReportInput $AuthorSession.token
     Expect $name 'crear incidente para votación' $new 201
     $reportId=($new.Content|ConvertFrom-Json).id
+    $initial=$new.Content|ConvertFrom-Json
+    if($initial.confirmaciones -ne 0 -or @($initial.ciudadanosValidadores).Count -ne 0 -or $null -ne $initial.verificacionAdministrador){throw 'El reporte nuevo inventa confirmaciones o revisión administrativa.'}
     $vote=@{confirma=$true;latitud=$ReportInput.latitud;longitud=$ReportInput.longitud}
     Expect $name 'voto requiere sesión' (Request $base 'POST' "/api/reportes/$reportId/votos" $vote) 401
     Expect $name 'autor no vota su reporte' (Request $base 'POST' "/api/reportes/$reportId/votos" $vote $AuthorSession.token) 403
@@ -135,12 +137,21 @@ function Test-Verificacion($Api, $AuthorSession, $ReportInput) {
         Expect $name "confirmación $($n+1) mantiene pendiente" $response 200
         $data=$response.Content|ConvertFrom-Json
         if($data.estado -ne 'PENDIENTE_VALIDACION' -or $data.confirmaciones -ne ($n+1)){throw 'Se validó antes de tres confirmaciones.'}
+        $progress=Request $base 'GET' "/api/reportes/$reportId" $null $AuthorSession.token
+        Expect $name "autor ve $($n+1) confirmaciones y nombres" $progress 200
+        $visible=$progress.Content|ConvertFrom-Json
+        if($visible.confirmaciones -ne ($n+1) -or @($visible.ciudadanosValidadores).Count -ne ($n+1) -or $visible.ciudadanosValidadores[$n] -ne "Vecino $($n+1)"){throw 'No se muestran nombres y cantidad de confirmaciones al autor.'}
     }
     Expect $name 'rechazar voto duplicado' (Request $base 'POST' "/api/reportes/$reportId/votos" $vote $voters[0].token) 409
     $third=Request $base 'POST' "/api/reportes/$reportId/votos" $vote $voters[2].token
     Expect $name 'tercer ciudadano valida' $third 200
     $data=$third.Content|ConvertFrom-Json
     if($data.estado -ne 'VALIDADO' -or $data.confirmaciones -ne 3 -or $data.origenValidacion -ne 'COMUNITARIA'){throw 'No se aplicó el umbral de tres.'}
+    $history=Request $base 'GET' '/api/reportes' $null $AuthorSession.token
+    Expect $name 'historial incluye validación comunitaria y nombres' $history 200
+    $visible=@($history.Content|ConvertFrom-Json)|Where-Object id -EQ $reportId
+    if($visible.confirmaciones -ne 3 -or ($visible.ciudadanosValidadores -join ',') -ne 'Vecino 1,Vecino 2,Vecino 3' -or $visible.origenValidacion -ne 'COMUNITARIA' -or $null -ne $visible.verificacionAdministrador){throw 'El historial perdió el detalle de validación comunitaria.'}
+    Expect $name 'otro ciudadano no ve nombres en reporte ajeno' (Request $base 'GET' "/api/reportes/$reportId" $null $voters[0].token) 404
     Expect $name 'no admite cuarto voto tras validación' (Request $base 'POST' "/api/reportes/$reportId/votos" $vote $voters[3].token) 409
     $parallelReport=Request $base 'POST' '/api/reportes' $ReportInput $AuthorSession.token
     $parallelId=($parallelReport.Content|ConvertFrom-Json).id
@@ -176,6 +187,8 @@ function Test-Verificacion($Api, $AuthorSession, $ReportInput) {
     foreach($n in 0..2){Expect $name "voto negativo $n" (Request $base 'POST' "/api/reportes/$negativeId/votos" @{confirma=$false;latitud=$vote.latitud;longitud=$vote.longitud} $voters[$n].token) 200}
     $pending=Request $base 'GET' "/api/reportes/$negativeId" $null $AuthorSession.token
     if(($pending.Content|ConvertFrom-Json).estado -ne 'PENDIENTE_VALIDACION'){throw 'Los votos negativos rechazaron automáticamente un reporte.'}
+    $negativeDetail=$pending.Content|ConvertFrom-Json
+    if($negativeDetail.confirmaciones -ne 0 -or @($negativeDetail.ciudadanosValidadores).Count -ne 0){throw 'Los votos negativos aparecen como confirmaciones.'}
     $official=Request $base 'POST' '/api/auth/register' @{nombre='Administrador revisor';correo='revisor@example.invalid';password='prueba-segura-123'}
     Expect $name 'crear cuenta para perfil administrativo de prueba' $official 201
     $officialId=($official.Content|ConvertFrom-Json).idUsuario
@@ -184,7 +197,7 @@ function Test-Verificacion($Api, $AuthorSession, $ReportInput) {
     $ownId=($ownReport.Content|ConvertFrom-Json).id
     if($name -eq 'Spring'){
         Invoke-Sql $Api.database "DELETE dbo.UsuarioRoles WHERE id_usuario=$officialId; INSERT dbo.UsuarioRoles SELECT $officialId,id_rol FROM dbo.Roles WHERE nombre=N'ADMINISTRADOR'; INSERT dbo.Administradores(id_usuario,nivel_acceso) VALUES($officialId,N'GESTION');"
-    }else{Invoke-Sql $Api.database "UPDATE dbo.Usuarios SET Rol=N'ADMINISTRADOR' WHERE Id=$officialId"}
+    }else{Invoke-Sql $Api.database "DELETE dbo.UsuarioRoles WHERE UsuarioId=$officialId; INSERT dbo.UsuarioRoles(UsuarioId,Rol) VALUES($officialId,N'ADMINISTRADOR');"}
     $officialLogin=Request $base 'POST' '/api/auth/login' @{correo='revisor@example.invalid';password='prueba-segura-123'}
     Expect $name 'login del administrador revisor' $officialLogin 200
     $officialToken=($officialLogin.Content|ConvertFrom-Json).token
@@ -198,12 +211,20 @@ function Test-Verificacion($Api, $AuthorSession, $ReportInput) {
     $verified=Request $base 'POST' "/api/admin/reportes/$negativeId/verificacion" $evidence $officialToken
     Expect $name 'administrador confirma sin tres votos positivos' $verified 200
     if(($verified.Content|ConvertFrom-Json).estado -ne 'VALIDADO' -or ($verified.Content|ConvertFrom-Json).origenValidacion -ne 'INSTITUCIONAL'){throw 'No se guardó la confirmación institucional.'}
+    $reviewed=Request $base 'GET' "/api/reportes/$negativeId" $null $AuthorSession.token
+    Expect $name 'autor ve nombre y decisión del administrador sin votos positivos' $reviewed 200
+    $visible=$reviewed.Content|ConvertFrom-Json
+    if($visible.confirmaciones -ne 0 -or $visible.verificacionAdministrador.nombre -ne 'Administrador revisor' -or $visible.verificacionAdministrador.confirma -ne $true -or -not $visible.verificacionAdministrador.fechaUtc){throw 'La confirmación administrativa no es visible para el autor.'}
     Expect $name 'no sobrescribir verificación institucional' (Request $base 'POST' "/api/admin/reportes/$negativeId/verificacion" $evidence $officialToken) 409
     $rejectedReport=Request $base 'POST' '/api/reportes' $ReportInput $AuthorSession.token
     $rejectedId=($rejectedReport.Content|ConvertFrom-Json).id
     $rejected=Request $base 'POST' "/api/admin/reportes/$rejectedId/verificacion" @{confirma=$false;motivo='Revisión administrativa de prueba identifica información incorrecta.'} $officialToken
     Expect $name 'rechazo institucional fundamentado' $rejected 200
     if(($rejected.Content|ConvertFrom-Json).estado -ne 'RECHAZADO'){throw 'No se registró el rechazo.'}
+    $rejectedDetail=Request $base 'GET' "/api/reportes/$rejectedId" $null $AuthorSession.token
+    Expect $name 'autor distingue rechazo administrativo de validación' $rejectedDetail 200
+    $visible=$rejectedDetail.Content|ConvertFrom-Json
+    if($visible.verificacionAdministrador.confirma -ne $false -or $visible.verificacionAdministrador.nombre -ne 'Administrador revisor'){throw 'El rechazo se confunde con una validación.'}
     Expect $name 'no reabrir rechazado mediante voto' (Request $base 'POST' "/api/reportes/$rejectedId/votos" $vote $voters[0].token) 409
     if($name -eq 'Spring'){
         Invoke-Sql $Api.database "IF NOT EXISTS(SELECT 1 FROM dbo.VerificacionesInstitucionales WHERE id_reporte=$negativeId AND id_personal=$officialId AND confirma=1 AND LEN(motivo)>=10 AND fecha_hora IS NOT NULL) THROW 51000,'Falta auditoría institucional',1;"
@@ -212,7 +233,7 @@ function Test-Verificacion($Api, $AuthorSession, $ReportInput) {
         Invoke-Sql $Api.database "IF NOT EXISTS(SELECT 1 FROM dbo.VerificacionesInstitucionales WHERE ReporteId=$negativeId AND PersonalId=$officialId AND Confirma=1 AND LEN(Motivo)>=10 AND FechaUtc IS NOT NULL) THROW 51000,'Falta auditoría institucional',1;"
         Expect $name 'conservar reporte votado al borrar' (Request $base 'DELETE' "/api/reportes/$reportId" $null $AuthorSession.token) 409
         Expect $name 'conservar evidencia al editar reporte' (Request $base 'PUT' "/api/reportes/$reportId" $ReportInput $AuthorSession.token) 409
-        Invoke-Sql $Api.database "UPDATE dbo.Usuarios SET Rol=N'CIUDADANO' WHERE Id=$officialId"
+        Invoke-Sql $Api.database "DELETE dbo.UsuarioRoles WHERE UsuarioId=$officialId; INSERT dbo.UsuarioRoles(UsuarioId,Rol) VALUES($officialId,N'CIUDADANO');"
     }
     $removed=Request $base 'GET' '/api/admin/reportes-verificacion' $null $officialToken
     if([int]$removed.StatusCode -notin 401,403){throw 'Un rol retirado conserva permiso institucional.'}

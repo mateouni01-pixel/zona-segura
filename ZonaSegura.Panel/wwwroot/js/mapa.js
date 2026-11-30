@@ -43,13 +43,16 @@
             row.append(incident, node('td', Number.isNaN(timestamp.getTime()) ? 'Fecha no disponible' : date.format(timestamp)));
             state.append(node('span', report.estado.replaceAll('_', ' '), 'state'));
             row.append(state, node('td', percent.format(report.indiceVeracidad)));
-            if (report.estado === 'VALIDADO') {
+            if (report.estado === 'VALIDADO' && mapElement.dataset.asignarUrl) {
                 const link = node('a', 'Crear orden', 'btn btn-sm btn-outline-primary');
                 const url = new URL(mapElement.dataset.asignarUrl, window.location.origin);
                 url.searchParams.set('id', String(report.id));
                 link.href = url.toString(); management.append(link);
             } else if (report.estado === 'PENDIENTE_VALIDACION') {
-                management.append(node('span', 'En espera de validación', 'muted'));
+                if (mapElement.dataset.revisionUrl) {
+                    const link = node('a', 'Revisar reportes', 'btn btn-sm btn-outline-primary');
+                    link.href = mapElement.dataset.revisionUrl; management.append(link);
+                } else management.append(node('span', 'En espera de validación', 'muted'));
             }
             row.append(management); rows.append(row);
         }

@@ -1,5 +1,37 @@
 # Panel institucional Zona Segura
 
+## ID y nombre de las cuentas operativas (30/11/2026)
+
+En **Alcaldía > Unidades operativas** se muestra una tabla con ID de usuario, nombre y unidad actual. Las cuentas sin unidad aparecen como **Disponibles para asociar**. El formulario permite elegir `#ID · Nombre` y muestra los miembros activos de cada unidad. Las cuentas inactivas o sancionadas se excluyen del catálogo. Cambiar de unidad una cuenta ya asociada conserva el comportamiento existente y se explica antes de confirmar.
+
+Compatible con Spring y .NET mediante `GET /api/unidades/usuarios-operativos`. Reiniciar API y panel para cargar la consulta y la vista; no requiere migraciones.
+
+## Indicadores y mapa en Administración (30/11/2026)
+
+El inicio administrativo `/Admin/Inicio` incorpora los siete indicadores, filtros, mapa de incidentes, cobertura territorial, zonas críticas y listado del área visible que también consulta Alcaldía. El menú ofrece **Inicio, mapa y reportes**. Mantiene los accesos administrativos y permite abrir la revisión de reportes pendientes desde el listado.
+
+La vista territorial y la lógica de consulta son compartidas; las rutas `/Admin/Datos` y `/Admin/Cobertura` conservan el contexto administrativo. El administrador utiliza `GET /api/admin/panel` en Spring y .NET sin necesitar el rol de Alcaldía. Las asignaciones y recursos continúan en las rutas municipales. Recompilar/reiniciar el backend y detener/reiniciar la ejecución de MVC con Mayús.+F5 y F5. No requiere migraciones.
+
+## Cancelaciones al consultar el mapa (30/11/2026)
+
+Al mover el mapa o cambiar filtros, el navegador cancela la consulta anterior. Los endpoints de datos y cobertura manejan esa cancelación con HTTP 499; ya no dejan una excepción sin controlar en el código del panel. Si la API agota el tiempo de espera y el navegador sigue conectado, `ZonaApi` comunica HTTP 504 con un mensaje. No se reenvían operaciones automáticamente ni se cierra la sesión por una cancelación.
+
+Pasaron 215 comprobaciones MVC con API simulada, incluidas cancelaciones de peticiones en curso y tiempos de espera reales de `HttpClient`. Ambas copias del panel compilan. Para cargar el cambio en Visual Studio, detener la ejecución con **Mayús.+F5** y volver a iniciar con **F5**.
+
+## Validaciones de reportes y Patrulla (29/11/2026)
+
+`/Ciudadano` muestra cantidad y nombres de ciudadanos que confirmaron y el responsable y resultado de la revisión administrativa. `/Operativa` presenta Patrulla / Unidad Operativa con indicadores, mapa, filtros de órdenes activas y atendidas, lectura de avisos y cierre con resultado. Requiere `UNIDAD_OPERATIVA` y asociación a una unidad activa; Alcaldía administra esa asociación. Recompilar y reiniciar MVC y Spring para ver los cambios. La API .NET también ofrece el contrato ampliado. No hay migraciones nuevas.
+
+## Abrir el panel con doble clic (27/11/2026)
+
+Abrir `iniciar-panel.cmd` en esta carpeta. Usa Spring en `http://127.0.0.1:8080/`, inicia el panel en segundo plano y abre `https://localhost:58874/`. Si el panel ya está encendido en cualquiera de las dos copias, abre la instancia existente. CMD permanece visible con el resultado; se puede cerrar después. HTTP local: `http://localhost:58875/`; por Wi-Fi: `http://10.26.6.24:58875/`. Primero iniciar Spring con `backend-spring/iniciar-wifi.cmd`; su consola también conserva ahora el mensaje cuando la API ya está encendida. Si el panel falla al iniciar, revisar `bin/arranque/panel-stdout.log` y `bin/arranque/panel-stderr.log`.
+
+## API Spring y Wi-Fi (26/11/2026)
+
+En Development se consume Spring en `http://127.0.0.1:8080/`; la configuración HTTPS general apunta a `https://localhost:8443/`. El perfil web conserva HTTPS en localhost:58874 y escucha HTTP en las interfaces de red por 58875, con el host Wi-Fi actual `10.26.6.24` autorizado. La misma configuración está en ambas copias del panel. Iniciar sesión nuevamente con una cuenta de la base `ZonaSegura` de Spring.
+
+Iniciar Spring desde `../backend-spring/iniciar-wifi.cmd` y ejecutar este proyecto con el perfil Development. Si existe una variable `Api__BaseUrl`, quitarla o apuntarla a Spring porque tiene prioridad sobre appsettings. El lanzador `04_Codigo/iniciar-prueba-net.cmd`, en la carpeta general, conserva la demo .NET y fuerza ese backend al utilizarlo. El GPS del navegador por Wi-Fi requiere un HTTPS válido para la dirección utilizada.
+
 ## Guías de uso (25/11/2026)
 
 El menú de cada interfaz y las tarjetas del selector ofrecen **Guías de uso**. La pantalla explica cada control, sus requisitos y resultados, con búsqueda y secciones desplegables. Solo se abre la guía de un rol asignado; leerla no consulta la API ni cambia la selección. El catálogo `../compartido/guias-uso.json` también se empaqueta en Android. Se copia automáticamente al compilar y publicar MVC. Ver [guías y verificación](../docs/GUIAS-DE-USO.md): 178 comprobaciones MVC aprobadas con API simulada. Recompilar y reiniciar el panel para cargar esta opción.
@@ -14,7 +46,7 @@ Se incorporaron las vistas ciudadanas (mis reportes, crear reporte con GPS y map
 
 Administración ofrece **Usuarios y permisos > Eliminar** y **Administrar cuenta > Eliminar cuenta**. La pantalla identifica la cuenta y exige motivo de 10–2000 caracteres y escribir su ID. Solo el POST confirmado envía `DELETE /api/admin/usuarios/{id}` a la API compartida; abrir la pantalla no borra datos. El éxito vuelve al directorio con confirmación.
 
-El borrado es definitivo para cuentas sin actividad vinculada. Se protegen la cuenta propia y el último administrador activo. Si hay reportes, votos, sanciones, decisiones, órdenes o actividad institucional, se muestra la restricción y se conserva el historial; sigue disponible desactivar el acceso. La auditoría de creación y eliminación se conserva aunque la cuenta desaparezca. Spring necesita `sprint3-eliminacion-cuentas.sql`, ya aplicado localmente con respaldo. Esta funcionalidad no está en la API C# alternativa.
+El borrado es definitivo para cuentas sin actividad vinculada. Se protegen la cuenta propia y el último administrador activo. Si hay reportes, votos, sanciones, decisiones, órdenes o actividad institucional, se muestra la restricción y se conserva el historial; sigue disponible desactivar el acceso. La auditoría de creación y eliminación se conserva aunque la cuenta desaparezca. Spring necesita `sprint3-eliminacion-cuentas.sql`, ya aplicado localmente con respaldo. La API C# incorpora la misma eliminación desde el 26/11/2026, con la migración AgregarRolesMultiplesYAuditoriaHistorica.
 
 El panel compila. La nueva suite MVC con API simulada no pudo ejecutarse porque Windows bloqueó la DLL por Control de aplicaciones (`0x800711C7`); no se modificó esa política. Las pruebas de Spring y SQL Server sí se ejecutaron. Detalles: `../pruebas/panel-admin/VERIFICACION-ELIMINACION-2026-11-25.md`. Recompilar y reiniciar el proyecto web en Visual Studio para cargar las nuevas vistas.
 
@@ -56,7 +88,7 @@ Spring necesita `backend-spring/sql/sprint3-validacion-administrativa.sql` en ba
 
 Una cuenta con `ADMINISTRADOR` ingresa por el mismo formulario institucional y se dirige a `/Admin/Inicio`. En **Usuarios y permisos > Crear usuario** puede registrar nombre, correo, contraseña inicial, confirmación, uno o varios roles y motivo de creación. Puede crear otros administradores, ciudadanos, personal de Alcaldía y unidades operativas. Una cuenta administrativa que también necesite el mapa debe tener además `PERSONAL_ALCALDIA`.
 
-La creación utiliza `POST /api/admin/usuarios` del Spring Boot actualizado de `backend-spring`. La API comprueba el administrador vigente, guarda la contraseña con BCrypt y registra responsable, motivo y roles en auditoría. Cuenta, especializaciones, permisos y auditoría se guardan en una transacción. No requiere tablas nuevas sobre el esquema de administración existente. El registro público continúa creando únicamente ciudadanos. La API C# alternativa no incorpora este nuevo endpoint.
+La creación utiliza `POST /api/admin/usuarios` del Spring Boot actualizado de `backend-spring`. La API comprueba el administrador vigente, guarda la contraseña con BCrypt y registra responsable, motivo y roles en auditoría. Cuenta, especializaciones, permisos y auditoría se guardan en una transacción. No requiere tablas nuevas sobre el esquema de administración existente. El registro público continúa creando únicamente ciudadanos. La API C# incorpora también este endpoint desde el 26/11/2026; sus contraseñas utilizan el hasher de ASP.NET Identity y sus identidades siguen siendo independientes de Spring.
 
 Recompilar y reiniciar Spring y el panel para cargar este cambio; una API anterior en HTTP:8080 no sustituye al Spring HTTPS:8443 configurado en el panel. Desde `04_Codigo/zona-segura`, el backend puede iniciarse sin cambiar permanentemente la política de PowerShell:
 
@@ -72,7 +104,7 @@ Validación: compilación C#/Razor, pruebas unitarias del servicio Spring y comp
 
 Incluye acceso municipal y administrativo separado, usuarios/roles, moderación, sanciones y levantamiento con auditoría. Los permisos reales se verifican en las APIs, con protección de autoanulación y último administrador. Una sanción suspende acceso, sin modificar reputación. El mapa consulta al desplazar/zoom con debounce y cancelación, actualiza tabla, siete indicadores y zonas críticas; los errores muestran datos no disponibles. Puede superponer la cobertura de los doce distritos.
 
-Las migraciones de operaciones y administración se aplicaron a ambas bases locales con respaldo previo. Este panel no concede permisos por elegir un rol al ingresar: usar una cuenta que ya tenga ADMINISTRADOR o PERSONAL_ALCALDIA. La API C# admite un rol por cuenta; Spring conserva varios si corresponden.
+Las migraciones de operaciones y administración se aplicaron a ambas bases locales con respaldo previo. Este panel no concede permisos por elegir un rol al ingresar: usar una cuenta que ya tenga ADMINISTRADOR o PERSONAL_ALCALDIA. Ambas APIs admiten varios roles por cuenta desde el 26/11/2026; en C# aplicar AgregarRolesMultiplesYAuditoriaHistorica.
 
 La URL predeterminada de la API ahora es `https://localhost:8443/`. En Development, `Api:DevelopmentCaPath` apunta al certificado público `../Certificados/ca-desarrollo.crt`; el cliente solo admite esa CA para HTTPS sobre loopback, manteniendo validación de nombre y fecha. No se desactiva la comprobación de certificados ni se exponen Bearer al navegador. Fuera de Development se exige HTTPS y cookies seguras.
 
@@ -108,7 +140,7 @@ El índice positivo/total es informativo y no sustituye el umbral de tres confir
 
 Las páginas administrativas y la validación manual requieren ADMINISTRADOR. Las coordenadas del mapa y la gestión municipal requieren PERSONAL_ALCALDIA. Una cuenta con ambos permisos obtiene ambos menús; una cuenta administrativa no recibe permisos municipales automáticamente. Las cuentas se registran por el mecanismo existente y un administrador autorizado les asigna los roles necesarios; el panel no contiene una contraseña ni una elevación inicial de permisos. Los permisos recién concedidos requieren iniciar sesión nuevamente para renovar las credenciales.
 
-La API Spring admite varios roles por cuenta y se conservan al editar mediante casillas. La API C# alternativa admite uno y devuelve un error de validación si se solicita una combinación. La suspensión y el levantamiento se validan en el servidor; no se modifica una reputación numérica en este bloque. Los cambios requieren instalar las migraciones de administración del backend elegido.
+La API Spring admite varios roles por cuenta y se conservan al editar mediante casillas. La API C# admite las mismas combinaciones desde la actualización del 26/11/2026. La suspensión y el levantamiento se validan en el servidor; no se modifica una reputación numérica en este bloque. Los cambios requieren instalar las migraciones de administración del backend elegido.
 
 ## Configurar y compilar
 

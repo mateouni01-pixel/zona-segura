@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using ZonaSegura.Panel.Services;
 var builder=WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews(options=>options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute()));
@@ -18,6 +19,7 @@ builder.Services.AddHttpClient<ZonaApi>(client=>{
     client.BaseAddress=apiAddress;client.Timeout=TimeSpan.FromSeconds(20);
 }).ConfigurePrimaryHttpMessageHandler(()=>ApiTransport.Create(builder.Environment,builder.Configuration));
 var app=builder.Build();
+app.UseForwardedHeaders(new ForwardedHeadersOptions{ForwardedHeaders=ForwardedHeaders.XForwardedFor|ForwardedHeaders.XForwardedProto});
 if(!app.Environment.IsDevelopment()){app.UseExceptionHandler("/Panel/Error");app.UseHsts();app.UseHttpsRedirection();}
 app.UseStaticFiles();app.UseRouting();app.UseSession();app.UseAuthentication();app.UseAuthorization();
 app.Use(async(context,next)=>{context.Response.Headers.CacheControl="no-store";context.Response.Headers["X-Content-Type-Options"]="nosniff";context.Response.Headers["X-Frame-Options"]="DENY";await next();});

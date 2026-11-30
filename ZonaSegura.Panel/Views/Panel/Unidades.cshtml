@@ -1,5 +1,26 @@
-@model List<Unidad>
+@model UnidadesOperativasModel
 @{ViewData["Title"]="Unidades operativas";}
-<div class="eyebrow">Organización de equipos</div><h1>Unidades operativas</h1><p class="muted">Asocia únicamente cuentas que ya tengan el rol de unidad operativa.</p>
+<div class="eyebrow">Organización de equipos</div><h1>Unidades operativas</h1><p class="muted">Consulta el ID y nombre de las cuentas operativas activas y elige cuál asociar a cada unidad.</p>
+@if(Model.Error!=null){<div class="alert alert-danger" role="alert">@Model.Error</div>}
+<section class="surface mb-4" aria-label="Usuarios operativos">
+    <h2>Usuarios operativos</h2>
+    <div class="table-responsive"><table class="table align-middle"><thead><tr><th>ID de usuario</th><th>Nombre</th><th>Unidad actual</th></tr></thead><tbody>
+    @foreach(var usuario in Model.Usuarios){<tr><td>#@usuario.Id</td><td>@usuario.Nombre</td><td>@if(usuario.UnidadId.HasValue){<span>@usuario.UnidadNombre · Unidad #@usuario.UnidadId</span>}else{<span class="state">Sin unidad · Disponible para asociar</span>}</td></tr>}
+    @if(Model.Error==null&&Model.Usuarios.Count==0){<tr><td colspan="3" class="empty-state">No hay cuentas operativas activas disponibles. Un administrador puede crearlas con el rol Unidad Operativa.</td></tr>}
+    </tbody></table></div>
+</section>
 <form asp-action="CrearUnidad" method="post" class="surface d-flex flex-wrap gap-3 mb-4"><div class="flex-grow-1"><label for="nombre" class="form-label">Nombre de la unidad</label><input id="nombre" name="nombre" class="form-control" maxlength="150" required/></div><button class="btn btn-primary align-self-end">Registrar unidad</button></form>
-<div class="review-grid">@foreach(var u in Model){<section class="surface"><h2>@u.Nombre</h2><p class="muted">Unidad #@u.Id · @(u.Activo?"Activa":"Inactiva")</p><form asp-action="AsociarMiembro" method="post"><input type="hidden" name="id" value="@u.Id"/><label for="usuario-@u.Id" class="form-label">ID de usuario operativo</label><input id="usuario-@u.Id" name="usuarioId" type="number" min="1" class="form-control" required/><button class="btn btn-outline-primary mt-3">Asociar cuenta</button></form></section>}</div>
+<p class="muted">Al asociar una cuenta que ya pertenece a otra unidad, cambiará su unidad actual.</p>
+<div class="review-grid">@foreach(var u in Model.Unidades){
+    var miembros=Model.Usuarios.Where(usuario=>usuario.UnidadId==u.Id).ToList();
+    var candidatos=Model.Usuarios.Where(usuario=>usuario.UnidadId!=u.Id).ToList();
+    <section class="surface"><h2>@u.Nombre</h2><p class="muted">Unidad #@u.Id · @(u.Activo?"Activa":"Inactiva")</p>
+        @if(miembros.Count>0){<ul>@foreach(var miembro in miembros){<li>#@miembro.Id · @miembro.Nombre</li>}</ul>}else if(Model.Error==null){<p class="muted">Sin cuentas operativas activas asociadas.</p>}
+        @if(u.Activo){<form asp-action="AsociarMiembro" method="post"><input type="hidden" name="id" value="@u.Id"/>
+            <label for="usuario-@u.Id" class="form-label">Usuario operativo · ID y nombre</label>
+            <select id="usuario-@u.Id" name="usuarioId" class="form-select" required disabled="@(Model.Error!=null||candidatos.Count==0)"><option value="">Selecciona un usuario operativo</option>
+                @foreach(var usuario in candidatos){<option value="@usuario.Id">#@usuario.Id · @usuario.Nombre · @(usuario.UnidadId.HasValue?$"Actualmente en {usuario.UnidadNombre}":"Disponible para asociar")</option>}
+            </select><button class="btn btn-outline-primary mt-3" disabled="@(Model.Error!=null||candidatos.Count==0)">Asociar cuenta</button>
+        </form>}
+    </section>
+}</div>

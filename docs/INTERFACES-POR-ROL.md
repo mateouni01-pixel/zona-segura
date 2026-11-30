@@ -7,9 +7,17 @@ La cuenta conserva todos los roles asignados por la API. Después de iniciar ses
 | `CIUDADANO` | Mis reportes, creación con ubicación y mapa de incidentes. | Inicio ciudadano, reportes, mapa y confirmaciones comunitarias existentes. |
 | `PERSONAL_ALCALDIA` | Mapa municipal, recursos, unidades y órdenes existentes. | Panel municipal y sus acciones existentes. |
 | `ADMINISTRADOR` | Usuarios y permisos, validación, moderación y auditoría existentes. | Validación y moderación existentes. |
-| `UNIDAD_OPERATIVA` | Bandeja de la unidad, avisos y registro de atención. | Bandeja operativa y sus acciones existentes. |
+| `UNIDAD_OPERATIVA` | Patrulla: resumen, mapa de órdenes, filtros de atención, avisos y cierre. | Pantalla propia de Patrulla, órdenes en atención y atendidas, ubicación, avisos y resultado. |
 
 Cada cliente consulta `GET /api/auth/me` al abrir el selector y vuelve a comprobar los roles al elegir. La elección modifica el espacio de trabajo, no los permisos de la cuenta. Las API siguen comprobando roles y cuenta vigente en cada operación. Web y móvil utilizan el mismo backend Spring; no necesita nuevas tablas, migraciones ni endpoints.
+
+## Validaciones visibles y pantalla de Patrulla (29/11/2026)
+
+Mis reportes, en Android y web, muestra la cantidad de confirmaciones positivas y los nombres de los ciudadanos que confirmaron. Una decisión administrativa muestra responsable y resultado; el rechazo se distingue de la aprobación y no se presenta como validación exitosa. La web incluye la fecha UTC. Tres confirmaciones siguen validando por la vía comunitaria. Los detalles permanecen después de asignar o atender el reporte.
+
+Spring y .NET amplían `GET /api/reportes` y `GET /api/reportes/{id}` con `confirmaciones`, `confirmacionesRequeridas`, `ciudadanosValidadores`, `origenValidacion` y `verificacionAdministrador` (`nombre`, `confirma`, `fechaUtc`). La consulta conserva el filtro por autor de la sesión. Los votos negativos no aportan nombres a la lista de confirmaciones. Los mapas públicos y la consulta de cercanos mantienen su contrato previo.
+
+El actor Unidad operativa / Fuerzas del Orden del diagrama actualizado se presenta como **Patrulla / Unidad Operativa**, manteniendo el rol `UNIDAD_OPERATIVA`. No se crea un quinto rol: la misma interfaz sirve a patrullas y cuadrillas. Android abre `PatrolActivity`; web conserva `/Operativa`. El usuario ve solo las órdenes de su unidad activa. Puede confirmar la lectura, abrir la ubicación y registrar el resultado de 10 a 2000 caracteres. El cierre atiende la orden y el reporte y libera el recurso. Alcaldía sigue asignando recursos y vinculando cuentas a unidades.
 
 ## Patrón aplicado
 
@@ -23,7 +31,7 @@ En Android, `InterfazUsuario` contiene el catálogo y `InterfaceNavigation` regi
 
 ## Comportamiento y límites
 
-- En Android, Ciudadano conserva su paleta verde/teal, Alcaldía utiliza azul y Administración morado. Los temas se aplican al selector, al panel y a sus pantallas internas; Unidad Operativa conserva la paleta base. Las pantallas web mantienen su diseño existente.
+- En Android, Ciudadano conserva su paleta verde/teal, Alcaldía utiliza azul, Administración morado y Patrulla utiliza tonos ámbar. Los temas se aplican al selector, al panel y a sus pantallas internas.
 - **Cambiar interfaz** permite elegir otro rol sin cerrar sesión. El menú muestra las funciones del espacio abierto.
 - Un rol revocado desaparece al volver a comprobar el selector; manipular el rol enviado no concede acceso.
 - Una cuenta operativa necesita estar asociada a una unidad activa para consultar su bandeja; esa asociación sigue gestionándose desde Alcaldía.
@@ -38,7 +46,7 @@ Verificación final: **151 comprobaciones MVC y 7 pruebas Android aprobadas**, a
 
 Web: recompilar y reiniciar el proyecto MVC en Visual Studio, iniciar sesión y elegir una tarjeta. Las copias del panel en `04_Codigo/ZonaSegura.Panel` y en el repositorio Android contienen el mismo código.
 
-Android: instalar `app/build/outputs/apk/debug/app-debug.apk` actualizado. Después del ingreso se muestra el selector; cada pantalla inicial ofrece cambiar de interfaz. Se mantiene la API debug por Wi-Fi configurada en `http://192.168.0.5:8080`.
+Android: instalar `app/build/outputs/apk/debug/app-debug.apk` actualizado. Después del ingreso se muestra el selector; cada pantalla inicial ofrece cambiar de interfaz. Se mantiene la API debug por Wi-Fi configurada en `http://10.26.6.24:8080`.
 
 Compilación y comprobaciones desde la raíz del repositorio:
 

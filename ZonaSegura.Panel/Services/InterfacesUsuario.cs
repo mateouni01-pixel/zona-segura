@@ -25,10 +25,10 @@ public sealed class InterfazAlcaldia():InterfazStrategy(new("PERSONAL_ALCALDIA",
     "Coordina incidentes, recursos, unidades y órdenes de intervención.","Alcaldía · Santa Cruz de la Sierra",
     "portal-alcaldia","Panel","Index",[new("Mapa y reportes","Index","Asignar"),new("Órdenes de intervención","Ordenes"),new("Recursos preventivos","Recursos","EditarRecurso"),new("Unidades operativas","Unidades")]));
 public sealed class InterfazAdministrador():InterfazStrategy(new("ADMINISTRADOR","Administrador",
-    "Gestiona cuentas, valida reportes y consulta moderación y auditoría.","Zona Segura · Administración",
-    "portal-admin","Admin","Inicio",[new("Inicio","Inicio"),new("Usuarios y permisos","Index","CrearUsuario","EditarUsuario","EliminarUsuario"),new("Validar reportes","Verificar"),new("Moderación de reportes","Moderacion"),new("Auditoría","Auditoria")]));
-public sealed class InterfazOperativa():InterfazStrategy(new("UNIDAD_OPERATIVA","Unidad Operativa",
-    "Consulta las órdenes de tu unidad, confirma avisos y registra la atención.","Zona Segura · Operaciones",
+    "Consulta indicadores y mapa, gestiona cuentas, valida reportes y revisa la auditoría.","Zona Segura · Administración",
+    "portal-admin","Admin","Inicio",[new("Inicio, mapa y reportes","Inicio"),new("Usuarios y permisos","Index","CrearUsuario","EditarUsuario","EliminarUsuario"),new("Validar reportes","Verificar"),new("Moderación de reportes","Moderacion"),new("Auditoría","Auditoria")]));
+public sealed class InterfazOperativa():InterfazStrategy(new("UNIDAD_OPERATIVA","Patrulla / Unidad Operativa",
+    "Recibe órdenes, consulta la ubicación del incidente y registra el resultado de la intervención.","Zona Segura · Patrulla",
     "portal-operativa","Operativa","Index",[new("Órdenes de mi unidad","Index","Atender")]));
 
 public sealed class InterfacesUsuario(IEnumerable<IInterfazStrategy> estrategias)

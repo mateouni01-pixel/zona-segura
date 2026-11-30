@@ -325,7 +325,19 @@
   },
   {
     "api": "Spring",
+    "prueba": "autor ve 1 confirmaciones y nombres",
+    "resultado": "OK",
+    "http": 200
+  },
+  {
+    "api": "Spring",
     "prueba": "confirmación 2 mantiene pendiente",
+    "resultado": "OK",
+    "http": 200
+  },
+  {
+    "api": "Spring",
+    "prueba": "autor ve 2 confirmaciones y nombres",
     "resultado": "OK",
     "http": 200
   },
@@ -340,6 +352,18 @@
     "prueba": "tercer ciudadano valida",
     "resultado": "OK",
     "http": 200
+  },
+  {
+    "api": "Spring",
+    "prueba": "historial incluye validación comunitaria y nombres",
+    "resultado": "OK",
+    "http": 200
+  },
+  {
+    "api": "Spring",
+    "prueba": "otro ciudadano no ve nombres en reporte ajeno",
+    "resultado": "OK",
+    "http": 404
   },
   {
     "api": "Spring",
@@ -391,19 +415,19 @@
   },
   {
     "api": "Spring",
-    "prueba": "crear cuenta para perfil municipal de prueba",
+    "prueba": "crear cuenta para perfil administrativo de prueba",
     "resultado": "OK",
     "http": 201
   },
   {
     "api": "Spring",
-    "prueba": "login municipal verificador",
+    "prueba": "login del administrador revisor",
     "resultado": "OK",
     "http": 200
   },
   {
     "api": "Spring",
-    "prueba": "perfil municipal",
+    "prueba": "perfil administrativo",
     "resultado": "OK",
     "http": 200
   },
@@ -415,13 +439,13 @@
   },
   {
     "api": "Spring",
-    "prueba": "bandeja municipal de revisión",
+    "prueba": "bandeja administrativa de revisión",
     "resultado": "OK",
     "http": 200
   },
   {
     "api": "Spring",
-    "prueba": "personal municipal no verifica un reporte propio",
+    "prueba": "administrador no verifica un reporte propio",
     "resultado": "OK",
     "http": 403
   },
@@ -439,7 +463,13 @@
   },
   {
     "api": "Spring",
-    "prueba": "Alcaldía confirma sin tres votos positivos",
+    "prueba": "administrador confirma sin tres votos positivos",
+    "resultado": "OK",
+    "http": 200
+  },
+  {
+    "api": "Spring",
+    "prueba": "autor ve nombre y decisión del administrador sin votos positivos",
     "resultado": "OK",
     "http": 200
   },
@@ -452,6 +482,12 @@
   {
     "api": "Spring",
     "prueba": "rechazo institucional fundamentado",
+    "resultado": "OK",
+    "http": 200
+  },
+  {
+    "api": "Spring",
+    "prueba": "autor distingue rechazo administrativo de validación",
     "resultado": "OK",
     "http": 200
   },
@@ -847,7 +883,19 @@
   },
   {
     "api": "Csharp",
+    "prueba": "autor ve 1 confirmaciones y nombres",
+    "resultado": "OK",
+    "http": 200
+  },
+  {
+    "api": "Csharp",
     "prueba": "confirmación 2 mantiene pendiente",
+    "resultado": "OK",
+    "http": 200
+  },
+  {
+    "api": "Csharp",
+    "prueba": "autor ve 2 confirmaciones y nombres",
     "resultado": "OK",
     "http": 200
   },
@@ -862,6 +910,18 @@
     "prueba": "tercer ciudadano valida",
     "resultado": "OK",
     "http": 200
+  },
+  {
+    "api": "Csharp",
+    "prueba": "historial incluye validación comunitaria y nombres",
+    "resultado": "OK",
+    "http": 200
+  },
+  {
+    "api": "Csharp",
+    "prueba": "otro ciudadano no ve nombres en reporte ajeno",
+    "resultado": "OK",
+    "http": 404
   },
   {
     "api": "Csharp",
@@ -913,19 +973,19 @@
   },
   {
     "api": "Csharp",
-    "prueba": "crear cuenta para perfil municipal de prueba",
+    "prueba": "crear cuenta para perfil administrativo de prueba",
     "resultado": "OK",
     "http": 201
   },
   {
     "api": "Csharp",
-    "prueba": "login municipal verificador",
+    "prueba": "login del administrador revisor",
     "resultado": "OK",
     "http": 200
   },
   {
     "api": "Csharp",
-    "prueba": "perfil municipal",
+    "prueba": "perfil administrativo",
     "resultado": "OK",
     "http": 200
   },
@@ -937,13 +997,13 @@
   },
   {
     "api": "Csharp",
-    "prueba": "bandeja municipal de revisión",
+    "prueba": "bandeja administrativa de revisión",
     "resultado": "OK",
     "http": 200
   },
   {
     "api": "Csharp",
-    "prueba": "personal municipal no verifica un reporte propio",
+    "prueba": "administrador no verifica un reporte propio",
     "resultado": "OK",
     "http": 403
   },
@@ -961,7 +1021,13 @@
   },
   {
     "api": "Csharp",
-    "prueba": "Alcaldía confirma sin tres votos positivos",
+    "prueba": "administrador confirma sin tres votos positivos",
+    "resultado": "OK",
+    "http": 200
+  },
+  {
+    "api": "Csharp",
+    "prueba": "autor ve nombre y decisión del administrador sin votos positivos",
     "resultado": "OK",
     "http": 200
   },
@@ -974,6 +1040,12 @@
   {
     "api": "Csharp",
     "prueba": "rechazo institucional fundamentado",
+    "resultado": "OK",
+    "http": 200
+  },
+  {
+    "api": "Csharp",
+    "prueba": "autor distingue rechazo administrativo de validación",
     "resultado": "OK",
     "http": 200
   },

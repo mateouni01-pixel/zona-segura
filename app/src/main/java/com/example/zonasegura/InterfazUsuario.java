@@ -9,7 +9,7 @@ enum InterfazUsuario {
     CIUDADANO("CIUDADANO","Ciudadano","Crea reportes, consulta su seguimiento y explora el mapa de incidentes."),
     ALCALDIA("PERSONAL_ALCALDIA","Personal de Alcaldía","Coordina incidentes, recursos, unidades y órdenes de intervención."),
     ADMINISTRADOR("ADMINISTRADOR","Administrador","Revisa y valida reportes y gestiona la moderación."),
-    OPERATIVA("UNIDAD_OPERATIVA","Unidad Operativa","Consulta las órdenes de tu unidad y registra la atención.");
+    OPERATIVA("UNIDAD_OPERATIVA","Patrulla / Unidad Operativa","Recibe órdenes, consulta la ubicación del incidente y registra el resultado de la intervención.");
 
     final String rol;
     final String nombre;

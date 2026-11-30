@@ -40,4 +40,21 @@
         <item name="civicColorCardBorder">#CFB8E5</item>
         <item name="civicColorBrandMark">#8F5BC2</item>
     </style>
+    <style name="Theme.ZONASEGURA.Patrulla" parent="Theme.ZONASEGURA">
+        <item name="colorPrimary">#92500D</item>
+        <item name="colorSecondary">#92500D</item>
+        <item name="colorPrimaryContainer">#FFE4BD</item>
+        <item name="colorOnPrimaryContainer">#52330E</item>
+        <item name="colorOnSurface">#403324</item>
+        <item name="colorOnSurfaceVariant">#65594C</item>
+        <item name="android:windowBackground">#FAF7F2</item>
+        <item name="android:statusBarColor">#FAF7F2</item>
+        <item name="android:navigationBarColor">#FAF7F2</item>
+        <item name="civicColorBackground">#FAF7F2</item>
+        <item name="civicColorText">#403324</item>
+        <item name="civicColorSecondaryText">#65594C</item>
+        <item name="civicColorBorder">#A6855B</item>
+        <item name="civicColorCardBorder">#DECCB5</item>
+        <item name="civicColorBrandMark">#B77A35</item>
+    </style>
 </resources>

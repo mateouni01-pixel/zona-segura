@@ -2,7 +2,7 @@
 
 Por indicación del propietario, los cambios de esta API deben publicarse en ambos repositorios:
 
-- `https://github.com/mateouni01-pixel/zona-segura`, carpeta `backend-spring/`, rama de trabajo vigente (actualmente `Mateo-Sprint-3`).
+- `https://github.com/mateouni01-pixel/zona-segura`, carpeta `backend-spring/`, rama de publicación `main`, según la indicación del propietario del 30/11/2026.
 - `https://github.com/mateouni01-pixel/API-de-Zona-Segura-en-Spring`, raíz del repositorio, rama `main`.
 
 Mantener el mismo contenido de la API en ambas ubicaciones. Antes de publicar, consultar las ramas remotas, conservar su historial y verificar las actualizaciones sin forzar el push. En el repositorio principal, limitar la sincronización a `backend-spring/`; otros componentes requieren su propia tarea.

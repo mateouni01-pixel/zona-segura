@@ -1,5 +1,37 @@
 # Zona Segura (Android)
 
+## Publicación web y API Spring — 30/11/2026
+
+La entrega para hosting incluye únicamente el panel web ASP.NET Core 10, la API Spring con Java 21 y los scripts de SQL Server. El generador [despliegue/preparar-host.ps1](despliegue/preparar-host.ps1) crea una carpeta y un ZIP con binarios Release, configuración de ejemplo e instrucciones. Ver [preparación del host](despliegue/README.md). Todavía deben elegirse el proveedor y los dominios y configurar las credenciales privadas del servidor.
+
+Android y web no tienen todas las mismas pantallas; tampoco las dos API tienen exactamente las mismas funciones. Ver la [comparación comprobada](docs/PARIDAD-WEB-ANDROID-APIS-2026-11-30.md). La API .NET alternativa no se incluye en el paquete de hosting.
+
+## Selección de usuarios operativos en Alcaldía — 30/11/2026
+
+En **Unidades operativas**, cada unidad permite seleccionar una cuenta mostrando su ID y nombre. El directorio solo ofrece cuentas activas con el rol operativo y muestra las asociaciones existentes. La API vuelve a comprobar los permisos y la disponibilidad al asociar. Requiere reiniciar Spring y MVC con sus compilaciones actualizadas; no requiere migraciones.
+
+## Mapa e indicadores en Administración web — 30/11/2026
+
+La entrada **Inicio, mapa y reportes** de Administración muestra los siete indicadores, mapa territorial, filtros, zonas críticas y reportes del área visible, con los accesos propios de Administración. Ambas copias MVC comparten la vista con Alcaldía y usan la nueva consulta `GET /api/admin/panel` en Spring y .NET. Recompilar/reiniciar la API y MVC para cargar el cambio; no requiere migraciones ni asignar el rol municipal al administrador.
+
+## Categorías de reportes — 30/11/2026
+
+Crear reporte conserva las categorías anteriores y añade **Asalto**, **Confrontamiento**, **Manifestación**, **Accidente de tránsito** y **Otros**. En Android y la web, Otros muestra un campo obligatorio para especificar el incidente (hasta 100 caracteres). Ese texto se guarda al inicio de la descripción y se conserva en la cola sin conexión; al volver a una categoría habitual no se incorpora el texto de Otros. El contenido guardado admite hasta 2000 caracteres.
+
+En Spring existente, aplicar `backend-spring/sql/sprint3-categorias-reportes.sql` con respaldo previo; es idempotente y conserva categorías, IDs y reportes. El esquema inicial compartido incorpora las siete categorías para instalaciones nuevas. Instalar `app/build/outputs/apk/debug/app-debug.apk`, actualizar el catálogo con conexión y reiniciar MVC para cargar el formulario actualizado.
+
+## Validaciones visibles y Patrulla — 29/11/2026
+
+Mis reportes muestra cuántos ciudadanos confirmaron, sus nombres y la aprobación o rechazo del administrador con su nombre. El actor del diagrama **Patrulla / Unidad Operativa** tiene una pantalla propia con órdenes en atención y atendidas, avisos sin leer, ubicación e informe de atención. Mantiene el rol `UNIDAD_OPERATIVA`; Alcaldía debe asociar la cuenta a una unidad activa. La web incorpora el resumen, filtros y mapa de las órdenes de la unidad. Ambas APIs devuelven el detalle de validación únicamente al autor del reporte.
+
+Instalar el APK actualizado en `app/build/outputs/apk/debug/app-debug.apk`, reiniciar Spring con el JAR recompilado y reiniciar MVC para cargar las vistas nuevas. No requiere migraciones. Ver [funciones y acceso](docs/INTERFACES-POR-ROL.md) y [comprobaciones](pruebas/panel-admin/VERIFICACION-VALIDACIONES-PATRULLA-2026-11-29.md).
+
+## API Spring por Wi-Fi — 27/11/2026
+
+Android debug apunta a Spring en `http://10.26.6.24:8080`. Ambos proyectos MVC consumen Spring en `http://127.0.0.1:8080/` durante Development y en `https://localhost:8443/` con la configuración HTTPS general. La web conserva su dirección Wi-Fi `http://10.26.6.24:58875`. El contrato HTTP compartido permite cambiar de backend mediante la URL; hay que volver a iniciar sesión con una cuenta de la base `ZonaSegura` de Spring. Recompilar e instalar Android para actualizar la dirección incluida en el APK.
+
+Iniciar Spring por Wi-Fi desde `backend-spring/iniciar-wifi.cmd` y ejecutar el panel MVC con su perfil Development. Una variable `Api__BaseUrl` tiene prioridad sobre los archivos de configuración: quitarla o apuntarla a Spring si se configuró previamente para .NET. `04_Codigo/iniciar-prueba-net.cmd` conserva la demo .NET independiente y fuerza ese backend únicamente al usar ese lanzador. Las direcciones de entregas anteriores que siguen son históricas.
+
 ## Guías de uso en cada interfaz — 25/11/2026
 
 Las cuatro interfaces de web y Android ofrecen **Guías de uso**, también desde sus tarjetas del selector. Explican la función de los botones, requisitos y resultados, con búsqueda y secciones desplegables. Android incluye el contenido en el APK para leerlo sin internet. Se mantienen los colores por rol y la selección al consultar la ayuda. Fuente única: `compartido/guias-uso.json`. Ver [uso, mantenimiento y verificación](docs/GUIAS-DE-USO.md). Se aprobaron 178 comprobaciones MVC con API simulada y las 7 pruebas Android existentes; no se probó en teléfono físico.
@@ -26,9 +58,9 @@ Recompilar Android y reiniciar el backend actualizado. En Spring, las bases exis
 
 El formulario consulta GPS y ubicación por red, como el mapa. Reutiliza posiciones de esas fuentes de hasta 30 segundos de antigüedad y escucha nuevas posiciones durante un máximo de 45 segundos; una lectura imprecisa no termina la búsqueda. Se mantienen el permiso de ubicación precisa, el límite de 100 m, la vigencia de dos minutos al guardar y la cobertura de los distritos 1–12. La búsqueda se cancela al salir del formulario. El marcador del mapa también admite ubicaciones aproximadas, por lo que verlo no garantiza que cumpla los requisitos del reporte. Validación local: compilación y pruebas unitarias existentes; pendiente comprobar el GPS físico en el teléfono.
 
-## Prueba por Wi-Fi — 24/11/2026
+## Prueba por Wi-Fi — 27/11/2026
 
-La compilación debug usa por defecto `http://192.168.0.5:8080`, la IP Wi-Fi actual de la PC. Android debug permite HTTP para esa IP. Recompilar e instalar el APK actualizado; abrir `backend-spring/iniciar-wifi.cmd` para iniciar la API sin ADB, con SQL Server activo. Comprobar desde el celular `http://192.168.0.5:8080/api/conexion` antes de iniciar sesión. Ambos equipos deben estar en la misma red y el firewall debe permitir Java en el puerto 8080. Si cambia la IP, actualizar la URL debug y el dominio permitido en `app/src/debug/res/xml/debug_network_security_config.xml`, y volver a compilar. Se conserva la opción `-PzonaApiUrl` para seleccionar otra URL; si usa HTTP, también requiere un dominio permitido en debug. La versión release sigue exigiendo HTTPS.
+La compilación debug usa por defecto `http://10.26.6.24:8080`, la IP Wi-Fi actual de la PC. Android debug permite HTTP para esa IP. Recompilar e instalar el APK actualizado; abrir `backend-spring/iniciar-wifi.cmd` para iniciar la API sin ADB, con SQL Server activo. Comprobar desde el celular `http://10.26.6.24:8080/api/conexion` antes de iniciar sesión. Ambos equipos deben estar en la misma red y el firewall debe permitir Java en el puerto 8080. Si cambia la IP, actualizar la URL debug y el dominio permitido en `app/src/debug/res/xml/debug_network_security_config.xml`, y volver a compilar. Se conserva la opción `-PzonaApiUrl` para seleccionar otra URL; si usa HTTP, también requiere un dominio permitido en debug. La versión release sigue exigiendo HTTPS.
 
 ## Estructura incluida en Git
 

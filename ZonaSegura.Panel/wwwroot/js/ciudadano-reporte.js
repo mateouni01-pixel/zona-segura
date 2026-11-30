@@ -2,6 +2,19 @@
 (() => {
     const form = document.getElementById('crear-reporte-ciudadano');
     if (!form) return;
+    const type = form.elements.TipoIncidenteId;
+    const otherGroup = document.getElementById('otro-tipo-incidente');
+    const other = form.elements.OtroTipoIncidente;
+    const updateOther = () => {
+        const selected = type.selectedOptions[0]?.dataset.otros === 'true';
+        otherGroup.hidden = !selected;
+        other.disabled = !selected;
+        other.required = selected;
+        form.elements.Descripcion.maxLength = selected ? 2000 - ('Otros: ' + other.value.trim() + '\n\n').length : 2000;
+    };
+    type.addEventListener('change', updateOther);
+    other.addEventListener('input', updateOther);
+    updateOther();
     const button = document.getElementById('obtener-ubicacion');
     const status = document.getElementById('ubicacion-estado');
     let captured = 0;

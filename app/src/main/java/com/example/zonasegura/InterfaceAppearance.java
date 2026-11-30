@@ -11,6 +11,7 @@ final class InterfaceAppearance {
     static int theme(InterfazUsuario role){
         if(role==InterfazUsuario.ALCALDIA)return R.style.Theme_ZONASEGURA_Alcaldia;
         if(role==InterfazUsuario.ADMINISTRADOR)return R.style.Theme_ZONASEGURA_Administrador;
+        if(role==InterfazUsuario.OPERATIVA)return R.style.Theme_ZONASEGURA_Patrulla;
         return R.style.Theme_ZONASEGURA;
     }
     static void apply(Activity activity){activity.setTheme(theme(InterfazUsuario.buscar(SessionStore.selectedRole(activity))));}

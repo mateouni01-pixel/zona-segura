@@ -24,6 +24,7 @@
         <activity android:name=".CommunityActivity" android:exported="false" />
         <activity android:name=".ReportsActivity" android:exported="false" />
         <activity android:name=".OperationsActivity" android:exported="false" />
+        <activity android:name=".PatrolActivity" android:exported="false" />
         <activity android:name=".RiskMapActivity" android:exported="false" />
         <activity
             android:name=".AdminActivity"
