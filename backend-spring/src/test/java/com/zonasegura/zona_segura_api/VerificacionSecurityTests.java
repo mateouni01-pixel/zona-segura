@@ -1,7 +1,11 @@
 package com.zonasegura.zona_segura_api;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
+import org.mockito.ArgumentMatchers;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,6 +40,7 @@ class VerificacionSecurityTests {
         context.register(TestConfig.class);context.refresh();
         auth=context.getBean(AuthService.class);
         mvc=MockMvcBuilders.webAppContextSetup(context).addFilters(context.getBean(FilterChainProxy.class)).build();
+        clearInvocations(context.getBean(JdbcTemplate.class));
     }
     @AfterEach void close(){context.close();System.clearProperty("zona.jwt.secret");}
 
@@ -78,6 +83,49 @@ class VerificacionSecurityTests {
         @Bean VerificacionController verificacionController(VerificacionService service){return new VerificacionController(service);}
         @Bean AdministracionService administracionService(){return mock(AdministracionService.class);}
         @Bean AdminController adminController(AdministracionService service){return new AdminController(service);}
+        @Bean JdbcTemplate jdbcTemplate(){return mock(JdbcTemplate.class);}
+        @Bean PanelController panelController(JdbcTemplate db,AuthService auth){return new PanelController(db,auth);}
+    }
+
+    private JdbcTemplate preparePanel(){
+        var db=context.getBean(JdbcTemplate.class);
+        when(db.query(anyString(),ArgumentMatchers.<RowMapper<PanelController.Fila>>any(),any(Object[].class)))
+            .thenReturn(List.of(new PanelController.Fila(10,"Incidente de prueba","VALIDADO",OffsetDateTime.now(),1,"Asalto",-17.78,-63.18)));
+        when(db.queryForObject(contains("PersonalAlcaldia"),eq(Integer.class),any(Object[].class))).thenReturn(1);
+        return db;
+    }
+
+    @Test void administratorCanReadDashboardWithoutMunicipalProfile()throws Exception {
+        var db=preparePanel();
+        mvc.perform(get("/api/admin/panel").header("Authorization",token("ADMINISTRADOR")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.indicadores.total").value(1))
+            .andExpect(jsonPath("$.indicadores.validados").value(1)).andExpect(jsonPath("$.reportes[0].id").value(10));
+        verify(db,never()).queryForObject(contains("PersonalAlcaldia"),eq(Integer.class),any(Object[].class));
+    }
+
+    @Test void administrativeDashboardRejectsOtherRoles()throws Exception {
+        mvc.perform(get("/api/admin/panel")).andExpect(status().isUnauthorized());
+        for(var role:List.of("CIUDADANO","PERSONAL_ALCALDIA","UNIDAD_OPERATIVA"))
+            mvc.perform(get("/api/admin/panel").header("Authorization",token(role))).andExpect(status().isForbidden());
+        verifyNoInteractions(context.getBean(JdbcTemplate.class));
+    }
+
+    @Test void administrativeDashboardChecksCurrentRole()throws Exception {
+        var jwt=token("ADMINISTRADOR");
+        when(auth.profile("1")).thenReturn(new AuthService.Profile(1,"Cuenta",List.of("CIUDADANO"),1));
+        mvc.perform(get("/api/admin/panel").header("Authorization",jwt)).andExpect(status().isForbidden());
+    }
+
+    @Test void municipalDashboardKeepsItsRouteAndPermission()throws Exception {
+        preparePanel();
+        mvc.perform(get("/api/alcaldia/panel").header("Authorization",token("PERSONAL_ALCALDIA"))).andExpect(status().isOk());
+        mvc.perform(get("/api/alcaldia/panel").header("Authorization",token("ADMINISTRADOR"))).andExpect(status().isForbidden());
+    }
+
+    @Test void administrativeDashboardValidatesBounds()throws Exception {
+        mvc.perform(get("/api/admin/panel").param("sur","-17.8").header("Authorization",token("ADMINISTRADOR")))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(context.getBean(JdbcTemplate.class));
     }
 
     @Test void accountDeletionRequiresCurrentAdministrator()throws Exception {

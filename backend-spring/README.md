@@ -2,6 +2,10 @@
 
 API REST del proyecto Zona Segura para autenticación, reportes ciudadanos, validaciones, mapa de riesgo, administración y operaciones de patrulla.
 
+## Panorama administrativo — 30/11/2026
+
+`GET /api/admin/panel` permite al administrador consultar los mismos siete indicadores, reportes, zonas de concentración y filtros del panel municipal. Requiere el rol administrativo vigente y no exige un perfil de Personal de Alcaldía. La ruta municipal `GET /api/alcaldia/panel` conserva su permiso municipal. No requiere cambios de base de datos; recompilar y reiniciar la API antes de abrir el inicio administrativo actualizado del panel MVC.
+
 ## Repositorios
 
 El mismo código de la API se mantiene en:

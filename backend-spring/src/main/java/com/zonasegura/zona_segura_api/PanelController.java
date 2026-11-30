@@ -13,13 +13,13 @@ import org.springframework.web.server.ResponseStatusException;
 public class PanelController {
     private final JdbcTemplate db;private final AuthService auth;
     public PanelController(JdbcTemplate db,AuthService auth){this.db=db;this.auth=auth;}
-    @GetMapping("/api/alcaldia/panel")
+    @GetMapping({"/api/alcaldia/panel","/api/admin/panel"})
     public Resumen panel(@AuthenticationPrincipal Jwt jwt,@RequestParam(required=false) String desde,@RequestParam(required=false) String hasta,
         @RequestParam(required=false) Integer tipoIncidenteId,@RequestParam(required=false) String estado,@RequestParam(required=false) Double veracidadMinima,
         @RequestParam(required=false) Double sur,@RequestParam(required=false) Double oeste,
         @RequestParam(required=false) Double norte,@RequestParam(required=false) Double este){
         var user=auth.profile(jwt.getSubject());
-        if(!user.roles().contains("PERSONAL_ALCALDIA")||db.queryForObject("SELECT COUNT(*) FROM dbo.PersonalAlcaldia WHERE id_usuario=?",Integer.class,user.idUsuario())!=1)throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if(!user.roles().contains("ADMINISTRADOR")&&(!user.roles().contains("PERSONAL_ALCALDIA")||db.queryForObject("SELECT COUNT(*) FROM dbo.PersonalAlcaldia WHERE id_usuario=?",Integer.class,user.idUsuario())!=1))throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         LocalDate start,end;try{start=desde==null?LocalDate.now(ZoneOffset.UTC).minusDays(6):LocalDate.parse(desde);end=hasta==null?LocalDate.now(ZoneOffset.UTC):LocalDate.parse(hasta);}catch(Exception e){throw bad();}
         if(start.getYear()<1||end.getYear()>9999||end.equals(LocalDate.of(9999,12,31))||start.isAfter(end)||java.time.temporal.ChronoUnit.DAYS.between(start,end)>365||tipoIncidenteId!=null&&tipoIncidenteId<=0||veracidadMinima!=null&&(!Double.isFinite(veracidadMinima)||veracidadMinima<0||veracidadMinima>1))throw bad();
         if(estado!=null&&!List.of("PENDIENTE_VALIDACION","VALIDADO","RECHAZADO","EN_ATENCION","ATENDIDO").contains(estado))throw bad();
