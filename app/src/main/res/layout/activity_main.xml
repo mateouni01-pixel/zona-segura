@@ -238,6 +238,12 @@
                     android:layout_gravity="end"
                     android:text="@string/auth_forgot_password" />
 
+                <Space
+                    android:id="@+id/authRegistrationSpacing"
+                    android:layout_width="match_parent"
+                    android:layout_height="16dp"
+                    android:visibility="gone" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/loginButton"
                     android:layout_width="match_parent"

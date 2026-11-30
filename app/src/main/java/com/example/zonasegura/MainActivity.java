@@ -99,6 +99,7 @@ public class MainActivity extends AppCompatActivity {
         registerTab.setSelected(registration);
         findViewById(R.id.authInlineNameSection).setVisibility(registration ? View.VISIBLE : View.GONE);
         findViewById(R.id.recoverAccount).setVisibility(registration ? View.GONE : View.VISIBLE);
+        findViewById(R.id.authRegistrationSpacing).setVisibility(registration ? View.VISIBLE : View.GONE);
         if (android.os.Build.VERSION.SDK_INT >= 26) {
             passwordInput.setAutofillHints(registration ? "newPassword" : "password");
         }
