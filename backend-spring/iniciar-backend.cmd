@@ -1,3 +1,7 @@
 @echo off
+setlocal
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "%~dp0iniciar-backend.ps1" %*
-if errorlevel 1 pause
+set "zonaExitCode=%errorlevel%"
+echo.
+pause
+exit /b %zonaExitCode%

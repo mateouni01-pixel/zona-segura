@@ -7,6 +7,14 @@ HELP.md
 .env.*
 !.env.example
 src/main/resources/application-local.properties
+src/main/resources/application-*.local.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+*.bak
 build/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/

@@ -6,6 +6,10 @@ import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -49,8 +53,8 @@ public class ReportesService {
 
     public List<Reporte> list(String subject) {
         int author = citizen(subject);
-        return jdbc.query(REPORT_QUERY + "WHERE r.id_ciudadano=? ORDER BY r.id_reporte DESC",
-                (rs, row) -> mapReport(rs), author);
+        return validation(jdbc.query(REPORT_QUERY + "WHERE r.id_ciudadano=? ORDER BY r.id_reporte DESC",
+                (rs, row) -> mapReport(rs), author));
     }
 
     public Reporte get(String subject, int id) {
@@ -62,7 +66,39 @@ public class ReportesService {
         var reports = jdbc.query(REPORT_QUERY + "WHERE r.id_reporte=? AND r.id_ciudadano=?",
                 (rs, row) -> mapReport(rs), id, author);
         if (reports.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        return reports.get(0);
+        return validation(reports).get(0);
+    }
+
+    // Enrich only the reports already authorized for this citizen, in two batch queries.
+    private List<Reporte> validation(List<Reporte> reports) {
+        if (reports.isEmpty()) return reports;
+        if (reports.size() > 1000) {
+            List<Reporte> result = new ArrayList<>();
+            for (int start = 0; start < reports.size(); start += 1000)
+                result.addAll(validation(reports.subList(start, Math.min(start + 1000, reports.size()))));
+            return result;
+        }
+        String slots = reports.stream().map(r -> "?").collect(Collectors.joining(","));
+        Object[] ids = reports.stream().map(Reporte::id).toArray();
+        Map<Integer,List<String>> names = new HashMap<>();
+        jdbc.query("SELECT v.id_reporte,u.nombre FROM dbo.ValidacionesComunitarias v "
+                + "JOIN dbo.Usuarios u ON u.id_usuario=v.id_ciudadano WHERE v.tipo_voto=1 "
+                + "AND v.id_reporte IN (" + slots + ") ORDER BY v.fecha_hora,v.id_ciudadano",
+                (org.springframework.jdbc.core.RowCallbackHandler) rs -> names.computeIfAbsent(rs.getInt("id_reporte"), key -> new ArrayList<>()).add(rs.getString("nombre")), ids);
+        Map<Integer,VerificacionAdministrador> reviews = new HashMap<>();
+        jdbc.query("SELECT i.id_reporte,u.nombre,i.confirma,i.fecha_hora FROM dbo.VerificacionesInstitucionales i "
+                + "JOIN dbo.Usuarios u ON u.id_usuario=i.id_personal WHERE i.id_reporte IN (" + slots + ")",
+                (org.springframework.jdbc.core.RowCallbackHandler) rs -> reviews.put(rs.getInt("id_reporte"),
+                        new VerificacionAdministrador(rs.getString("nombre"),rs.getBoolean("confirma"),
+                                rs.getTimestamp("fecha_hora").toLocalDateTime().atOffset(ZoneOffset.UTC))), ids);
+        return reports.stream().map(r -> {
+            List<String> voters = names.getOrDefault(r.id(),List.of());
+            var review = reviews.get(r.id());
+            String origin = review != null ? "INSTITUCIONAL" : voters.size() >= VerificacionService.CONFIRMACIONES_REQUERIDAS ? "COMUNITARIA" : null;
+            return new Reporte(r.id(),r.descripcion(),r.fechaRegistroUtc(),r.estado(),r.ciudadanoId(),r.tipoIncidenteId(),
+                    r.tipoIncidenteNombre(),r.latitud(),r.longitud(),voters.size(),VerificacionService.CONFIRMACIONES_REQUERIDAS,
+                    voters,origin,review);
+        }).toList();
     }
 
     @Transactional
@@ -86,7 +122,7 @@ public class ReportesService {
                 var r=existing.get(0);
                 if(!r.descripcion().equals(description)||r.tipoIncidenteId()!=input.tipoIncidenteId()||r.latitud().compareTo(lat)!=0||r.longitud().compareTo(lng)!=0)
                     throw new ResponseStatusException(HttpStatus.CONFLICT,"La solicitud ya existe con otros datos.");
-                return r;
+                return validation(existing).get(0);
             }
         }
         territorio.require(lat.doubleValue(),lng.doubleValue());
@@ -110,7 +146,8 @@ public class ReportesService {
         return new Reporte(rs.getInt("id_reporte"), rs.getString("descripcion"),
                 rs.getTimestamp("fecha_hora").toLocalDateTime().atOffset(ZoneOffset.UTC),
                 rs.getString("estado"), rs.getInt("id_ciudadano"), rs.getInt("id_tipo"),
-                rs.getString("tipo_nombre"), rs.getBigDecimal("latitud"), rs.getBigDecimal("longitud"));
+                rs.getString("tipo_nombre"), rs.getBigDecimal("latitud"), rs.getBigDecimal("longitud"),
+                0,VerificacionService.CONFIRMACIONES_REQUERIDAS,List.of(),null,null);
     }
 
     public record Entrada(String descripcion, Integer tipoIncidenteId, Integer ciudadanoId,
@@ -118,5 +155,8 @@ public class ReportesService {
     public record Tipo(int id, String nombre, boolean activo) { }
     public record Reporte(int id, String descripcion, OffsetDateTime fechaRegistroUtc, String estado,
                           int ciudadanoId, int tipoIncidenteId, String tipoIncidenteNombre,
-                          BigDecimal latitud, BigDecimal longitud) { }
+                          BigDecimal latitud, BigDecimal longitud, int confirmaciones, int confirmacionesRequeridas,
+                          List<String> ciudadanosValidadores, String origenValidacion,
+                          VerificacionAdministrador verificacionAdministrador) { }
+    public record VerificacionAdministrador(String nombre, boolean confirma, OffsetDateTime fechaUtc) { }
 }
