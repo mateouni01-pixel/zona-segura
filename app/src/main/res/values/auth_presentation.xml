@@ -23,6 +23,24 @@
     <item name="authRegisterName" type="id" />
     <item name="authAccountEmail" type="id" />
     <item name="authRegisterPassword" type="id" />
+    <string name="auth_registration_success">Cuenta creada. Ya puedes iniciar sesión.</string>
+    <string name="auth_registration_error">No se pudo crear la cuenta. Revisa tus datos e inténtalo otra vez.</string>
+    <string name="auth_registration_loading">Creando cuenta…</string>
+    <string name="auth_name_required">Ingresa tu nombre.</string>
+    <string name="auth_password_limits">Usa al menos 8 caracteres y como máximo 72 bytes.</string>
+
+    <style name="AuthSegment" parent="Widget.ZonaSegura.Button.Text">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:textColor">@color/auth_segment_text</item>
+        <item name="backgroundTint">@color/auth_segment_background</item>
+        <item name="cornerRadius">8dp</item>
+    </style>
 
     <style name="AuthCaption">
         <item name="android:layout_width">wrap_content</item>

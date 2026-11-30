@@ -111,41 +111,54 @@
                         android:orientation="horizontal"
                         android:padding="4dp">
 
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            app:cardBackgroundColor="?attr/colorSurface"
-                            app:cardCornerRadius="8dp"
-                            app:cardElevation="0dp"
-                            app:strokeWidth="0dp">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:accessibilityHeading="true"
-                                android:gravity="center"
-                                android:minHeight="48dp"
-                                android:padding="4dp"
-                                android:text="@string/auth_sign_in"
-                                android:textColor="@color/login_primary"
-                                android:textStyle="bold" />
-                        </com.google.android.material.card.MaterialCardView>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/signInTab"
+                            style="@style/AuthSegment"
+                            android:text="@string/auth_sign_in" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/registerAccount"
-                            style="@style/Widget.ZonaSegura.Button.Text"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:paddingStart="6dp"
-                            android:paddingEnd="6dp"
-                            android:text="@string/account_create"
-                            android:textColor="@color/login_secondary_text" />
+                            style="@style/AuthSegment"
+                            android:text="@string/account_create" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
+
+                <LinearLayout
+                    android:id="@+id/authInlineNameSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/AuthFieldLabel"
+                        android:labelFor="@+id/authInlineName"
+                        android:text="@string/auth_name" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/authInlineNameLayout"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:hintEnabled="false"
+                        app:boxCornerRadiusTopStart="12dp"
+                        app:boxCornerRadiusTopEnd="12dp"
+                        app:boxCornerRadiusBottomStart="12dp"
+                        app:boxCornerRadiusBottomEnd="12dp"
+                        app:boxBackgroundColor="@color/auth_field_surface"
+                        app:boxStrokeColor="@color/civic_field_stroke">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@id/authInlineName"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:autofillHints="name"
+                            android:imeOptions="actionNext"
+                            android:inputType="textPersonName|textCapWords"
+                            android:maxLines="1"
+                            android:textColor="@color/login_text" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
 
                 <TextView
                     style="@style/AuthFieldLabel"
@@ -212,6 +225,7 @@
                         android:hint="@string/auth_password_placeholder"
                         android:imeOptions="actionDone"
                         android:inputType="textPassword"
+                        android:saveEnabled="false"
                         android:maxLines="1"
                         android:textColor="@color/login_text" />
                 </com.google.android.material.textfield.TextInputLayout>

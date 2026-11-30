@@ -72,6 +72,9 @@ public class HomeActivity extends AppCompatActivity {
                 if (result.status == 200) {
                     if(!offline)SessionStore.remember(this,result);
                     if(!result.hasRole("CIUDADANO")){InterfaceNavigation.selector(this);return;}
+                    TextView welcome = findViewById(R.id.homeWelcome);
+                    String name = result.name == null ? "" : result.name.trim();
+                    if (!name.isEmpty()) welcome.setText(getString(R.string.home_welcome, name));
                     String citizenRole = getString(R.string.home_role, "CIUDADANO");
                     status.setText(R.string.citizen_home_community);
                     if (result.hasRole("CIUDADANO")) {

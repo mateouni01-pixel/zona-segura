@@ -23,6 +23,11 @@ public class MainActivity extends AppCompatActivity {
     private TextInputEditText passwordInput;
     private TextView loginStatus;
     private MaterialButton loginButton;
+    private MaterialButton signInTab;
+    private MaterialButton registerTab;
+    private TextInputLayout nameLayout;
+    private TextInputEditText nameInput;
+    private boolean registering;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,24 +58,20 @@ public class MainActivity extends AppCompatActivity {
         loginStatus = findViewById(R.id.loginStatus);
         loginButton = findViewById(R.id.loginButton);
 
-        findViewById(R.id.registerAccount).setOnClickListener(v ->
-                startActivity(new Intent(this, CommunityActivity.class).putExtra("page", "Crear cuenta")));
+        signInTab = findViewById(R.id.signInTab);
+        registerTab = findViewById(R.id.registerAccount);
+        nameLayout = findViewById(R.id.authInlineNameLayout);
+        nameInput = findViewById(R.id.authInlineName);
+        signInTab.setOnClickListener(v -> selectForm(false));
+        registerTab.setOnClickListener(v -> selectForm(true));
         findViewById(R.id.recoverAccount).setOnClickListener(v ->
                 startActivity(new Intent(this, CommunityActivity.class).putExtra("page", "Recuperar contraseña")));
-        if (preview) {
-            loginButton.setText("Ver interfaz ciudadana");
-            loginButton.setOnClickListener(view -> {
-                try {
-                    SessionStore.save(this, "vista-local", getString(R.string.citizen_profile_sample_email));
-                    AuthApi.Profile profile = AuthApi.profile(getString(R.string.api_base_url), "vista-local");
-                    SessionStore.remember(this, profile);
-                    InterfaceNavigation.elegir(this, InterfazUsuario.CIUDADANO);
-                } catch (Exception error) {
-                    loginStatus.setVisibility(View.VISIBLE);
-                    loginStatus.setText("No se pudo abrir la vista local.");
-                }
-            });
-        } else loginButton.setOnClickListener(view -> submitLogin());
+        loginButton.setOnClickListener(view -> {
+            if (registering) submitRegistration();
+            else if (preview) openPreview();
+            else submitLogin();
+        });
+        showForm(savedInstanceState != null && savedInstanceState.getBoolean("registering"));
         passwordInput.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 if (loginButton.isEnabled()) loginButton.performClick();
@@ -78,6 +79,109 @@ public class MainActivity extends AppCompatActivity {
             }
             return false;
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean("registering", registering);
+    }
+
+    private void selectForm(boolean registration) {
+        if (registering == registration || !loginButton.isEnabled()) return;
+        passwordInput.setText("");
+        showForm(registration);
+    }
+
+    private void showForm(boolean registration) {
+        registering = registration;
+        signInTab.setSelected(!registration);
+        registerTab.setSelected(registration);
+        findViewById(R.id.authInlineNameSection).setVisibility(registration ? View.VISIBLE : View.GONE);
+        findViewById(R.id.recoverAccount).setVisibility(registration ? View.GONE : View.VISIBLE);
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            passwordInput.setAutofillHints(registration ? "newPassword" : "password");
+        }
+        if (registration) loginButton.setText(R.string.account_create);
+        else if (BuildConfig.OFFLINE_DEMO) loginButton.setText("Ver interfaz ciudadana");
+        else loginButton.setText(R.string.login_action);
+        nameLayout.setError(null);
+        emailLayout.setError(null);
+        passwordLayout.setError(null);
+        loginStatus.setVisibility(View.GONE);
+    }
+
+    private void openPreview() {
+        try {
+            SessionStore.save(this, "vista-local", getString(R.string.citizen_profile_sample_email));
+            AuthApi.Profile profile = AuthApi.profile(getString(R.string.api_base_url), "vista-local");
+            SessionStore.remember(this, profile);
+            InterfaceNavigation.elegir(this, InterfazUsuario.CIUDADANO);
+        } catch (Exception error) {
+            loginStatus.setVisibility(View.VISIBLE);
+            loginStatus.setText("No se pudo abrir la vista local.");
+        }
+    }
+
+    private void submitRegistration() {
+        String name = nameInput.getText().toString().trim();
+        String email = emailInput.getText().toString().trim();
+        String password = passwordInput.getText().toString();
+        nameLayout.setError(null);
+        emailLayout.setError(null);
+        passwordLayout.setError(null);
+        loginStatus.setVisibility(View.GONE);
+        if (name.isEmpty()) {
+            nameLayout.setError(getString(R.string.auth_name_required));
+            nameInput.requestFocus();
+            return;
+        }
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            emailLayout.setError(getString(R.string.login_email_invalid));
+            emailInput.requestFocus();
+            return;
+        }
+        if (password.length() < 8 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            passwordLayout.setError(getString(R.string.auth_password_limits));
+            passwordInput.requestFocus();
+            return;
+        }
+        loginStatus.setVisibility(View.VISIBLE);
+        if (BuildConfig.OFFLINE_DEMO) {
+            loginStatus.setText(R.string.auth_account_preview);
+            return;
+        }
+        setAuthBusy(true);
+        loginStatus.setText(R.string.auth_registration_loading);
+        new Thread(() -> {
+            boolean created;
+            try {
+                org.json.JSONObject data = new org.json.JSONObject()
+                        .put("nombre", name).put("correo", email).put("password", password);
+                CommunityApi.call(this, true, "/api/auth/register", data, null);
+                created = true;
+            } catch (Exception error) {
+                created = false;
+            }
+            boolean success = created;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                setAuthBusy(false);
+                if (success) {
+                    nameInput.setText("");
+                    selectForm(false);
+                    emailInput.setText(email);
+                }
+                loginStatus.setText(success ? R.string.auth_registration_success : R.string.auth_registration_error);
+                loginStatus.setVisibility(View.VISIBLE);
+            });
+        }).start();
+    }
+
+    private void setAuthBusy(boolean busy) {
+        loginButton.setEnabled(!busy);
+        signInTab.setEnabled(!busy);
+        registerTab.setEnabled(!busy);
     }
 
     private void submitLogin() {
@@ -105,7 +209,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        loginButton.setEnabled(false);
+        setAuthBusy(true);
         loginStatus.setText(R.string.login_loading);
         loginStatus.setVisibility(View.VISIBLE);
         new Thread(() -> {
@@ -117,7 +221,8 @@ public class MainActivity extends AppCompatActivity {
             }
             AuthApi.Result outcome = response;
             runOnUiThread(() -> {
-                loginButton.setEnabled(true);
+                if (isFinishing() || isDestroyed()) return;
+                setAuthBusy(false);
                 if (outcome.status == 200) {
                     try {
                         SessionStore.save(this, outcome.token, email);
