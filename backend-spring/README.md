@@ -28,8 +28,11 @@ Para actualizar una instalación existente, respaldar primero la base y revisar 
 5. `sql/sprint3-administracion.sql`
 6. `sql/sprint3-validacion-administrativa.sql`
 7. `sql/sprint3-eliminacion-cuentas.sql`
+8. `sql/sprint3-categorias-reportes.sql`
 
 No es necesario ejecutar las migraciones de nuevo después de aplicar el esquema inicial actualizado.
+
+El catálogo conserva las categorías anteriores y añade Asalto, Confrontamiento, Manifestación, Accidente de tránsito y Otros. La migración de categorías es idempotente y no modifica los identificadores existentes. Android y la web solicitan un texto de hasta 100 caracteres al elegir Otros y lo guardan al inicio de la descripción (`Otros: ...`); el texto completo conserva el límite de 2000 caracteres y puede sincronizarse desde la cola local de Android sin cambiar el contrato de la API.
 
 ## Configuración
 
