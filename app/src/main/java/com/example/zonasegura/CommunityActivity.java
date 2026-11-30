@@ -67,6 +67,12 @@ public final class CommunityActivity extends AppCompatActivity {
                     button.getPaddingTop(), button.getPaddingEnd(), button.getPaddingBottom());
             button.setText(name);
             if (role.equals("citizen")) {
+                float density = host.getResources().getDisplayMetrics().density;
+                button.setMinHeight(Math.round(72 * density));
+                button.setCornerRadius(Math.round(14 * density));
+                button.setTextSize(18);
+                button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE));
+                button.setTextColor(host.getColor(R.color.login_text));
                 button.setIconResource(name.equals("Mapa de riesgo") ? R.drawable.nav_mapa : R.drawable.nav_validar);
             }
             button.setOnClickListener(v -> host.startActivity(Arrays.asList("Recursos","Unidades","Intervenciones","Órdenes municipales").contains(name)
@@ -90,7 +96,8 @@ public final class CommunityActivity extends AppCompatActivity {
         int pad = dp(22);
         panel.setPadding(pad,pad,pad,pad);
         scroll.addView(panel);
-        scroll.setBackgroundColor(InterfaceAppearance.color(this,R.attr.civicColorBackground));
+        scroll.setBackgroundColor(("Validar reportes".equals(page) || isAccountPage()) ? getColor(R.color.auth_background)
+                : InterfaceAppearance.color(this,R.attr.civicColorBackground));
         setContentView(scroll);
         if ("Validar reportes".equals(page)) CitizenNavigation.attach(this, R.id.nav_validar);
         ViewCompat.setOnApplyWindowInsetsListener(scroll,(v,i) -> {
@@ -102,28 +109,35 @@ public final class CommunityActivity extends AppCompatActivity {
 
     private void render() {
         panel.removeAllViews();
-        TextView title = label(page);
+        if (isAccountPage()) {
+            account(page.equals("Crear cuenta"));
+            return;
+        }
+        boolean validating = page.equals("Validar reportes");
+        TextView title = label(validating ? "Validar" : page);
         title.setTextSize(28);
         title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
         ViewCompat.setAccessibilityHeading(title, true);
-        title.setTextColor(-1);
-        title.setBackgroundResource(R.drawable.civic_header);
-        title.setPadding(dp(18),dp(20),dp(18),dp(20));
+        if (!validating) {
+            title.setTextColor(-1);
+            title.setBackgroundResource(R.drawable.civic_header);
+            title.setPadding(dp(18),dp(20),dp(18),dp(20));
+        }
         status = label("");
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        if (!page.equals("Crear cuenta") && !page.equals("Recuperar contraseña")) secondaryButton("Volver", this::finish);
+        if (!validating) secondaryButton("Volver", this::finish);
         switch (page) {
-            case "Crear cuenta": account(true); backToLogin(); return;
-            case "Recuperar contraseña": account(false); backToLogin(); return;
             case "Validar reportes":
-                label("Radio de validación · 500 m\nSe necesitan tres confirmaciones de ciudadanos distintos del autor.");
-                if (!located) {
-                    button("Buscar a 500 metros", () -> {
-                        if (hasGps()) locate();
-                        else permissions.launch(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION});
-                    });
-                    return;
-                }
+                LinearLayout intro = validationCard(R.color.auth_brand_surface);
+                validationText(intro, "RADIO DE COBERTURA · 500 m", 13, true);
+                validationText(intro, "Validar incidentes cercanos", 22, true);
+                validationText(intro, "Confirma los incidentes que presenciaste o marca un reporte que identifiques como falso o spam.", 15, false);
+                validationAction(intro, "Buscar a 500 metros", false, () -> {
+                    if (hasGps()) locate();
+                    else permissions.launch(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION});
+                }).setVisibility(BuildConfig.OFFLINE_DEMO ? View.GONE : View.VISIBLE);
+                if (BuildConfig.OFFLINE_DEMO) located = true;
+                if (!located) return;
                 break;
         }
         secondaryButton("Actualizar", this::render);
@@ -158,13 +172,48 @@ public final class CommunityActivity extends AppCompatActivity {
     }
     @Override protected void onDestroy(){gps.cancel();super.onDestroy();}
 
+    private boolean isAccountPage() {
+        return "Crear cuenta".equals(page) || "Recuperar contraseña".equals(page);
+    }
+
     private void account(boolean register) {
-        EditText name=register ? field("Nombre",1) : null;
-        EditText email=field("Correo electrónico",33);
-        EditText password=register ? field("Contraseña",129) : null;
-        button(register?"Registrar cuenta":"Solicitar recuperación",()->{
+        panel.setFocusableInTouchMode(true);
+        android.widget.ImageView shield = new android.widget.ImageView(this);
+        shield.setImageResource(R.drawable.ic_shield);
+        shield.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        shield.setBackgroundResource(R.drawable.citizen_home_surface);
+        shield.setPadding(dp(11), dp(11), dp(11), dp(11));
+        LinearLayout.LayoutParams mark = new LinearLayout.LayoutParams(dp(60), dp(60));
+        mark.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        mark.topMargin = dp(8);
+        panel.addView(shield, mark);
+
+        TextView brand = label(getString(R.string.app_name));
+        brand.setGravity(android.view.Gravity.CENTER);
+        brand.setTextColor(getColor(R.color.login_primary));
+        brand.setTextSize(16);
+
+        LinearLayout form = validationCard(R.color.white);
+        TextView heading = validationText(form, page, 26, true);
+        ViewCompat.setAccessibilityHeading(heading, true);
+        validationText(form, getString(register ? R.string.auth_register_intro : R.string.auth_recover_intro), 14, false);
+
+        EditText name = register ? accountField(form, R.id.authRegisterName, R.string.auth_name,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, 0, "name", true) : null;
+        EditText email = accountField(form, R.id.authAccountEmail, R.string.login_email,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                R.drawable.auth_email, "emailAddress", register);
+        EditText password = register ? accountField(form, R.id.authRegisterPassword, R.string.login_password,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                R.drawable.auth_lock, "newPassword", false) : null;
+        if (register) validationText(form, getString(R.string.auth_password_help), 13, false);
+        status = validationText(form, "", 14, false);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        MaterialButton submit = validationAction(form, getString(register ? R.string.account_create
+                : R.string.auth_recover_submit), true, () -> {
+            status.setText("");
             String address=email.getText().toString().trim();
-            if(!android.util.Patterns.EMAIL_ADDRESS.matcher(address).matches()){email.setError("Revisa el correo.");return;}
+            if(!android.util.Patterns.EMAIL_ADDRESS.matcher(address).matches()){email.requestFocus();email.setError("Revisa el correo.");return;}
             JSONObject data=new JSONObject();
             put(data,"correo",address);
             if(register){
@@ -173,16 +222,27 @@ public final class CommunityActivity extends AppCompatActivity {
                 if(password.length()<8 || password.getText().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72){password.setError("Usa al menos 8 caracteres y como máximo 72 bytes.");return;}
                 put(data,"nombre",person);put(data,"password",password.getText().toString());
             }
+            if (BuildConfig.OFFLINE_DEMO) {
+                status.setText(R.string.auth_account_preview);
+                return;
+            }
             run(()->{
                 CommunityApi.call(this,true,register?"/api/auth/register":"/api/auth/recuperacion",data,null);
                 return ()->new AlertDialog.Builder(this).setMessage(register?"Cuenta creada. Ya puedes iniciar sesión.":"Si existe la cuenta, recibirás las instrucciones por correo.")
                         .setPositiveButton("Aceptar",(d,w)->finish()).show();
             });
         });
+        (register ? password : email).setOnEditorActionListener((view, action, event) -> {
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
+            submit.performClick();
+            return true;
+        });
+        backToLogin();
     }
 
     private void display(JSONArray rows) {
         if(page.equals("Mapa de riesgo")) { map(rows); return; }
+        if (page.equals("Validar reportes")) { displayValidation(rows); return; }
         exportRows.clear(); exportRows.add(new String[]{"Reporte","Tipo","Estado"});
         if(rows.length()==0) label("No hay elementos disponibles.");
         for(int i=0;i<rows.length();i++) {
@@ -194,16 +254,7 @@ public final class CommunityActivity extends AppCompatActivity {
             card.setBackgroundResource(R.drawable.civic_card);
             card.setPadding(dp(14),dp(12),dp(14),dp(12));
             String base="/api/reportes/"+id;
-            if(page.equals("Validar reportes")){
-                label("Confirmaciones: "+row.optInt("confirmaciones")+" de 3 · Votos negativos: "+row.optInt("votosNegativos")
-                        +" · A "+row.optLong("distanciaMetros")+" m");
-                if(row.optBoolean("yaVoto"))label("Ya registraste tu voto. El reporte sigue pendiente hasta reunir tres confirmaciones o la revisión del administrador/moderador.");
-                else {
-                    JSONObject vote=new JSONObject();put(vote,"latitud",lat);put(vote,"longitud",lng);
-                    button("Sí, confirmo este incidente",()->{put(vote,"confirma",true);post(base+"/votos",vote);});
-                    secondaryButton("Marcar como falso o spam",()->{put(vote,"confirma",false);post(base+"/votos",vote);});
-                }
-            } else if(page.equals("Verificar reportes")){
+            if(page.equals("Verificar reportes")){
                 label("Confirmaciones ciudadanas: "+row.optInt("confirmaciones")+" de 3 · Votos negativos: "+row.optInt("votosNegativos"));
                 label("Revisa la evidencia como administrador/moderador. La decisión conserva tu cuenta, motivo y fecha.");
                 if(!row.isNull("latitud") && !row.isNull("longitud")){
@@ -239,6 +290,86 @@ public final class CommunityActivity extends AppCompatActivity {
             secondaryButton("Exportar PDF",()->pdf.launch("intervenciones.pdf"));
             secondaryButton("Exportar Excel",()->excel.launch("intervenciones.xlsx"));
         }
+    }
+
+    private void displayValidation(JSONArray rows) {
+        java.util.ArrayList<JSONObject> incidents = new java.util.ArrayList<>();
+        int pending = 0;
+        for (int index = 0; index < rows.length(); index++) {
+            JSONObject row = rows.optJSONObject(index);
+            if (row == null || row.optInt("id") <= 0) continue;
+            incidents.add(row);
+            if (!row.optBoolean("yaVoto")) pending++;
+        }
+        label(pending == 1 ? "1 reporte por revisar" : pending + " reportes por revisar");
+        if (incidents.isEmpty()) label("No hay reportes pendientes en tu radio.");
+        for (JSONObject row : incidents) {
+            LinearLayout card = validationCard(R.color.white);
+            String distance = row.has("distanciaMetros") && !row.isNull("distanciaMetros")
+                    ? " · A " + row.optLong("distanciaMetros") + " m" : "";
+            validationText(card, "Reporte #" + row.optInt("id") + distance, 13, false);
+            validationText(card, row.optString("tipoIncidenteNombre", "Incidente"), 21, true);
+            TextView description = validationText(card, row.optString("descripcion"), 16, false);
+            description.setBackgroundResource(R.drawable.citizen_home_icon);
+            description.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.auth_field_surface)));
+            description.setPadding(dp(12), dp(10), dp(12), dp(10));
+            int required = row.optInt("confirmacionesRequeridas", 3);
+            validationText(card, row.optInt("confirmaciones") + " de " + required + " confirmaciones vecinales", 14, true);
+            validationText(card, "Votos negativos: " + row.optInt("votosNegativos"), 13, false);
+            if (row.optBoolean("yaVoto")) {
+                validationText(card, "Ya registraste tu voto.", 15, true);
+                continue;
+            }
+            validationAction(card, "Sí, confirmo este incidente", true, () -> voteOnIncident(row.optInt("id"), true));
+            validationAction(card, "Marcar como falso o spam", false, () -> voteOnIncident(row.optInt("id"), false));
+        }
+    }
+
+    private void voteOnIncident(int id, boolean confirms) {
+        if (BuildConfig.OFFLINE_DEMO) {
+            Toast.makeText(this, "Vista local. Los votos de muestra no se envían.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        JSONObject vote = new JSONObject();
+        put(vote, "latitud", lat);
+        put(vote, "longitud", lng);
+        put(vote, "confirma", confirms);
+        post("/api/reportes/" + id + "/votos", vote);
+    }
+
+    private LinearLayout validationCard(int color) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.citizen_home_surface);
+        card.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(color)));
+        card.setPadding(dp(16), dp(14), dp(16), dp(12));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(12);
+        panel.addView(card, params);
+        return card;
+    }
+
+    private TextView validationText(LinearLayout card, String text, int size, boolean emphasis) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(size);
+        view.setTextColor(getColor(emphasis && size < 16 ? R.color.login_primary : R.color.login_text));
+        if (emphasis) view.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.bottomMargin = dp(8);
+        card.addView(view, params);
+        return view;
+    }
+
+    private MaterialButton validationAction(LinearLayout card, String title, boolean primary, Runnable action) {
+        MaterialButton button = new MaterialButton(this, null, primary
+                ? com.google.android.material.R.attr.materialButtonStyle
+                : com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        button.setText(title);
+        button.setCornerRadius(dp(12));
+        button.setOnClickListener(view -> { if (!busy) action.run(); });
+        card.addView(button, new LinearLayout.LayoutParams(-1, -2));
+        return button;
     }
 
     private void moderate(int id,boolean sanction){
@@ -373,24 +504,35 @@ public final class CommunityActivity extends AppCompatActivity {
         panel.addView(back, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    private EditText field(String hint, int type) {
+    private EditText accountField(LinearLayout form, int id, int hint, int type, int icon, String autofill,
+                                  boolean hasNext) {
         com.google.android.material.textfield.TextInputLayout box =
                 new com.google.android.material.textfield.TextInputLayout(this);
         box.setBoxBackgroundMode(com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        box.setHint(hint);
-        box.setBoxCornerRadii(dp(12), dp(12), dp(12), dp(12));
+        box.setHint(getString(hint));
+        int radius = dp(12);
+        box.setBoxCornerRadii(radius, radius, radius, radius);
+        box.setBoxBackgroundColor(getColor(R.color.auth_field_surface));
+        box.setBoxStrokeColorStateList(androidx.appcompat.content.res.AppCompatResources
+                .getColorStateList(this, R.color.civic_field_stroke));
+        if (icon != 0) box.setStartIconDrawable(icon);
         com.google.android.material.textfield.TextInputEditText input =
                 new com.google.android.material.textfield.TextInputEditText(box.getContext());
         input.setSingleLine(true);
+        input.setId(id);
         input.setInputType(type);
+        if (android.os.Build.VERSION.SDK_INT >= 26) input.setAutofillHints(autofill);
+        input.setImeOptions(hasNext ? android.view.inputmethod.EditorInfo.IME_ACTION_NEXT
+                : android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         box.addView(input, new LinearLayout.LayoutParams(-1, -2));
         if ((type & InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_PASSWORD) {
             box.setEndIconMode(com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE);
-            input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+            input.setSaveEnabled(false);
         }
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.bottomMargin = dp(12);
-        panel.addView(box, params);
+        params.topMargin = dp(8);
+        params.bottomMargin = dp(8);
+        form.addView(box, params);
         return input;
     }
     private void button(String title,Runnable action){MaterialButton b=new MaterialButton(this);b.setText(title);b.setOnClickListener(v->{if(!busy)action.run();});panel.addView(b);}

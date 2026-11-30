@@ -7,17 +7,17 @@ import android.location.Location;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,6 +31,7 @@ import org.json.JSONObject;
 
 public final class ReportsActivity extends AppCompatActivity {
     public static final String EXTRA_CREATE_REPORT = "createReport";
+    private static final String DESCRIPTION_TEMPLATE = "Qué ocurrió: \nCuándo ocurrió: \nReferencia del lugar: ";
     private boolean creating;
     private TextView heading;
     private LinearLayout content;
@@ -38,11 +39,16 @@ public final class ReportsActivity extends AppCompatActivity {
     private Location location;
     private int citizenId;
     private int evidenceReport;
+    private int historyRevision;
+    private final androidx.activity.result.ActivityResultLauncher<android.content.Intent> createFromHistory =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && !creating) load();
+            });
     private final androidx.activity.result.ActivityResultLauncher<String[]> photoPicker =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
-                if (uri == null || evidenceReport <= 0) return;
                 int id = evidenceReport;
                 evidenceReport = 0;
+                if (uri == null || id <= 0) return;
                 status.setText("Subiendo fotografía…");
                 new Thread(() -> {
                     try {
@@ -54,16 +60,16 @@ public final class ReportsActivity extends AppCompatActivity {
                 }).start();
             });
     private EditText draftField;
-    private Spinner typeField;
-    private ArrayList<Integer> typeIds;
     private String draftText = "";
     private int draftType;
+    private int historyFilter;
     private MaterialButton refresh;
     private android.location.LocationListener reportLocationListener;
     private final android.os.Handler gpsHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean foreground,gpsAttempted,gpsInProgress,gpsResumePending;
     private int gpsGeneration;
     private TextView gpsStatus;
+    private TextView formStatus;
     private static final long MAX_FIX_AGE_MS=120000;
     private static final float MAX_ACCURACY_METERS=100;
 
@@ -73,34 +79,33 @@ public final class ReportsActivity extends AppCompatActivity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        creating = getIntent().getBooleanExtra(EXTRA_CREATE_REPORT, false);
+        creating = state == null ? getIntent().getBooleanExtra(EXTRA_CREATE_REPORT, false)
+                : state.getBoolean("creating");
         if (state != null) {
             draftText = state.getString("description", "");
             draftType = state.getInt("type");
+            historyFilter = state.getInt("historyFilter");
             evidenceReport = state.getInt("evidenceReport");
             location = state.getParcelable("location");
         }
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        int padding = (int) (24 * getResources().getDisplayMetrics().density);
+        int padding = dp(18);
         content.setPadding(padding, padding, padding, padding);
         scroll.addView(content);
         setContentView(scroll);
-        if (!creating) CitizenNavigation.attach(this, R.id.nav_reportes);
         ViewCompat.setOnApplyWindowInsetsListener(scroll, (view, insets) -> {
             var bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            view.setPadding(bars.left, bars.top, bars.right, creating ? bars.bottom : 0);
             return insets;
         });
-        scroll.setBackgroundColor(getColor(R.color.login_background));
-        heading = label(getString(creating ? R.string.report_create : R.string.reports_title));
-        heading.setTextSize(30);
+        if (!creating) CitizenNavigation.attach(this, R.id.nav_reportes);
+        scroll.setBackgroundColor(getColor(R.color.auth_background));
+        heading = label(creating ? "Nuevo reporte" : getString(R.string.reports_title));
+        heading.setTextSize(24);
         ViewCompat.setAccessibilityHeading(heading, true);
         heading.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
-        heading.setBackgroundResource(R.drawable.civic_header);
-        heading.setTextColor(android.graphics.Color.WHITE);
-        heading.setPadding(dp(20), dp(26), dp(20), dp(26));
         status = label("");
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         LinearLayout actions = new LinearLayout(this);
@@ -109,14 +114,25 @@ public final class ReportsActivity extends AppCompatActivity {
         refresh = navigation(actions, "Actualizar", this::load);
         load();
         androidx.work.WorkManager.getInstance(this).getWorkInfosByTagLiveData("report-sync").observe(this,infos->{
-            if(!creating && citizenId>0)new Thread(()->{
-                try{JSONArray cached=new JSONArray(PendingReports.get(this).cached(getString(R.string.backend_base_url),citizenId,"history"));deliver(()->{if(!creating)show(new JSONArray(),cached);});}
-                catch(Exception ignored){}
+            if (BuildConfig.OFFLINE_DEMO || creating || citizenId <= 0 || !refresh.isEnabled()) return;
+            int revision = ++historyRevision;
+            int owner = citizenId;
+            new Thread(() -> {
+                try {
+                    JSONArray cached = new JSONArray(PendingReports.get(this)
+                            .cached(getString(R.string.backend_base_url), owner, "history"));
+                    deliver(() -> {
+                        if (!creating && historyRevision == revision && citizenId == owner) {
+                            show(new JSONArray(), cached);
+                        }
+                    });
+                } catch (org.json.JSONException ignored) {}
             }).start();
         });
     }
 
     private void load() {
+        historyRevision++;
         String token = SessionStore.load(this);
         if (token == null) {
             finish();
@@ -167,15 +183,15 @@ public final class ReportsActivity extends AppCompatActivity {
 
     private void rememberDraft() {
         if (draftField != null) draftText = draftField.getText().toString();
-        if (typeField != null && typeField.getSelectedItemPosition() >= 0)
-            draftType = typeIds.get(typeField.getSelectedItemPosition());
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         rememberDraft();
+        state.putBoolean("creating", creating);
         state.putString("description", draftText);
         state.putInt("type", draftType);
+        state.putInt("historyFilter", historyFilter);
         state.putInt("evidenceReport", evidenceReport);
         state.putParcelable("location", location);
     }
@@ -183,13 +199,158 @@ public final class ReportsActivity extends AppCompatActivity {
     private void clearResults() {
         rememberDraft();
         draftField = null;
-        typeField = null;
+        gpsStatus = null;
+        formStatus = null;
         if (content.getChildCount() > 3) content.removeViews(3, content.getChildCount() - 3);
+    }
+
+    private void showCreateForm(ArrayList<String> names, ArrayList<Integer> ids) {
+        boolean preview = BuildConfig.OFFLINE_DEMO;
+        LinearLayout intro = formCard(R.color.auth_brand_surface);
+        formText(intro, "Reporte comunitario", 16, true);
+        formText(intro, "Describe lo ocurrido y evita incluir datos personales de terceros.", 14, false);
+
+        LinearLayout gps = formCard(R.color.white);
+        formText(gps, "Ubicación GPS", 16, true);
+        gpsStatus = formText(gps, location == null
+                ? "La ubicación se captura automáticamente al abrir el formulario."
+                : "Ubicación capturada · Precisión aproximada ±" + Math.round(location.getAccuracy()) + " m.", 14, false);
+        gpsStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        MaterialButton locate = formAction(gps, "Actualizar ubicación");
+        if (preview) {
+            gpsStatus.setText("Vista local · La precisión y el distrito se muestran al capturar el GPS.");
+            locate.setEnabled(false);
+        } else {
+            locate.setOnClickListener(view -> requestGps());
+            if (foreground && location == null && !gpsAttempted) requestGps();
+        }
+
+        TextView typeTitle = label("Tipo de incidente *");
+        typeTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        ViewCompat.setAccessibilityHeading(typeTitle, true);
+        ChipGroup types = new ChipGroup(this);
+        types.setSingleSelection(true);
+        types.setSelectionRequired(true);
+        types.setChipSpacingHorizontal(dp(8));
+        types.setChipSpacingVertical(dp(4));
+        content.addView(types);
+        for (int index = 0; index < ids.size(); index++) {
+            int id = ids.get(index);
+            Chip chip = new Chip(this);
+            chip.setId(View.generateViewId());
+            chip.setText(names.get(index));
+            chip.setCheckable(true);
+            chip.setEnsureMinTouchTargetSize(true);
+            chip.setChipBackgroundColor(new android.content.res.ColorStateList(
+                    new int[][]{new int[]{android.R.attr.state_checked}, new int[0]},
+                    new int[]{getColor(R.color.auth_brand_surface), getColor(R.color.white)}));
+            types.addView(chip);
+            if (draftType == id) types.check(chip.getId());
+            chip.setOnCheckedChangeListener((view, checked) -> {
+                if (checked) draftType = id;
+            });
+        }
+        if (!ids.contains(draftType)) draftType = 0;
+
+        LinearLayout details = formCard(R.color.white);
+        TextView descriptionLabel = formText(details, "Descripción del hecho *", 16, true);
+        EditText description = new EditText(this);
+        draftField = description;
+        description.setId(View.generateViewId());
+        descriptionLabel.setLabelFor(description.getId());
+        description.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        description.setHint("¿Qué ocurrió? Describe el hecho.");
+        description.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2000)});
+        description.setText(draftText);
+        description.setMinLines(4);
+        description.setGravity(android.view.Gravity.TOP);
+        description.setBackground(formSurface(R.color.auth_field_surface, 12));
+        description.setPadding(dp(12), dp(12), dp(12), dp(12));
+        LinearLayout.LayoutParams field = new LinearLayout.LayoutParams(-1, -2);
+        field.topMargin = dp(8);
+        details.addView(description, field);
+        TextView count = formText(details, description.length() + " / 2000", 13, false);
+        count.setGravity(android.view.Gravity.END);
+        description.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int length) {
+                count.setText(text.length() + " / 2000");
+            }
+            @Override public void afterTextChanged(android.text.Editable text) {}
+        });
+        MaterialButton template = formAction(details, "Plantilla rápida");
+        template.setOnClickListener(view -> {
+            if (description.length() == 0) {
+                description.setText(DESCRIPTION_TEMPLATE);
+                description.setSelection("Qué ocurrió: ".length());
+            }
+            description.requestFocus();
+        });
+
+        label("El reporte pasará a validación comunitaria cuando el servidor lo reciba.");
+        formStatus = label("");
+        formStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        formStatus.setVisibility(View.GONE);
+        MaterialButton send = button("Guardar y enviar reporte", null);
+        if (preview) {
+            send.setOnClickListener(view -> submissionStatus("Vista local. Los reportes de muestra no se envían."));
+        } else {
+            send.setOnClickListener(view -> {
+                if (!ids.contains(draftType)) {
+                    submissionStatus("Selecciona un tipo de incidente.");
+                    return;
+                }
+                submit(send, draftType, description.getText().toString().trim());
+            });
+        }
+    }
+
+    private LinearLayout formCard(int color) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(formSurface(color, 16));
+        card.setPadding(dp(16), dp(14), dp(16), dp(12));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(12);
+        content.addView(card, params);
+        return card;
+    }
+
+    private android.graphics.drawable.GradientDrawable formSurface(int color, int radius) {
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setColor(getColor(color));
+        background.setCornerRadius(dp(radius));
+        return background;
+    }
+
+    private TextView formText(LinearLayout parent, String text, int size, boolean title) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(size);
+        view.setTextColor(getColor(title ? R.color.login_primary : R.color.login_text));
+        if (title) view.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        parent.addView(view, new LinearLayout.LayoutParams(-1, -2));
+        return view;
+    }
+
+    private MaterialButton formAction(LinearLayout parent, String title) {
+        MaterialButton action = new MaterialButton(this, null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        action.setText(title);
+        parent.addView(action, new LinearLayout.LayoutParams(-1, -2));
+        return action;
+    }
+
+    private void submissionStatus(String message) {
+        TextView target = formStatus == null ? status : formStatus;
+        target.setText(message);
+        target.setVisibility(View.VISIBLE);
     }
 
     private void show(JSONArray types, JSONArray reports) {
         clearResults();
-        status.setText(location == null ? "" : "Ubicación capturada.");
         ArrayList<String> names = new ArrayList<>();
         ArrayList<Integer> ids = new ArrayList<>();
         for (int index = 0; index < types.length(); index++) {
@@ -200,114 +361,161 @@ public final class ReportsActivity extends AppCompatActivity {
             }
         }
         if (creating && !ids.isEmpty()) {
-            gpsStatus=label(location==null?"La ubicación se captura automáticamente al abrir el formulario.":"Ubicación capturada. Puedes actualizarla antes de guardar.");
-            button("Actualizar ubicación", this::requestGps);
-            gpsStatus.setBackgroundResource(R.drawable.civic_card);
-            gpsStatus.setPadding(dp(16), dp(14), dp(16), dp(14));
-            TextView typeLabel = label("Tipo de incidente");
-            typeLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            Spinner typesInput = new Spinner(this);
-            var adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-            typesInput.setId(View.generateViewId());
-            typeLabel.setLabelFor(typesInput.getId());
-            typesInput.setAdapter(adapter);
-            typeField = typesInput;
-            typeIds = ids;
-            typesInput.setSelection(Math.max(0, ids.indexOf(draftType)));
-            typesInput.setBackgroundResource(R.drawable.civic_card);
-            typesInput.setMinimumHeight(dp(52));
-            typesInput.setPadding(dp(12), 0, dp(12), 0);
-            content.addView(typesInput);
-            TextView descriptionLabel = label("Descripción");
-            descriptionLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            EditText description = new EditText(this);
-            description.setHint("¿Qué ocurrió? Describe el hecho.");
-            draftField = description;
-            description.setId(View.generateViewId());
-            descriptionLabel.setLabelFor(description.getId());
-            description.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2000)});
-            description.setText(draftText);
-            description.setMinLines(3);
-            description.setGravity(android.view.Gravity.TOP);
-            description.setBackgroundResource(R.drawable.civic_card);
-            description.setPadding(dp(14), dp(12), dp(14), dp(12));
-            content.addView(description);
-            MaterialButton send = button("Guardar y sincronizar reporte", null);
-            send.setOnClickListener(view -> submit(send, ids.get(typesInput.getSelectedItemPosition()),
-                    description.getText().toString().trim()));
-            if(foreground&&location==null&&!gpsAttempted)requestGps();
+            showCreateForm(names, ids);
         } else if (creating) {
             label("No hay tipos de incidente guardados. Conéctate una vez y pulsa Actualizar para descargar el catálogo.");
         }
         if (creating) return;
-        button("Sincronizar pendientes",()->{ReportSyncWorker.resume(this,true);load();});
-        for(PendingReports.Item item:PendingReports.get(this).list(getString(R.string.backend_base_url),citizenId)){
-            try{JSONObject body=new JSONObject(item.payload);label("Guardado en este dispositivo · "+item.state.replace('_',' ')+"\n"+body.optString("descripcion")+"\n"+item.message);}
-            catch(Exception ignored){}
-        }
-        button(getString(R.string.report_create), () -> {
-            creating = true;
-            getIntent().putExtra(EXTRA_CREATE_REPORT, true);
-            heading.setText(R.string.report_create);
-            load();
-        });
-        TextView history = label("Historial de reportes");
-        history.setTextSize(22);
-        history.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        int ownedReports = 0;
+        showHistory(reports);
+    }
+
+    private void showHistory(JSONArray reports) {
+        ArrayList<JSONObject> owned = new ArrayList<>();
+        int closed = 0;
         for (int index = 0; index < reports.length(); index++) {
             JSONObject report = reports.optJSONObject(index);
             if (report == null || report.optInt("ciudadanoId") != citizenId) continue;
-            ownedReports++;
-            addReportCard(report);
+            owned.add(report);
+            if (isClosed(report)) closed++;
         }
-        if (ownedReports == 0) label("Todavía no tienes reportes.");
+
+        LinearLayout summary = formCard(R.color.white);
+        formText(summary, "Tus aportes vecinales", 19, true);
+        formText(summary, owned.size() + (owned.size() == 1 ? " reporte registrado" : " reportes registrados")
+                + " · " + closed + (closed == 1 ? " cerrado" : " cerrados"), 14, false);
+
+        ChipGroup filters = new ChipGroup(this);
+        filters.setSingleSelection(true);
+        filters.setSelectionRequired(true);
+        LinearLayout.LayoutParams filterParams = new LinearLayout.LayoutParams(-1, -2);
+        filterParams.topMargin = dp(12);
+        content.addView(filters, filterParams);
+        String[] labels = {"Todos · " + owned.size(), "En proceso · " + (owned.size() - closed), "Cerrados · " + closed};
+        int[] filterIds = new int[labels.length];
+        for (int index = 0; index < labels.length; index++) {
+            Chip chip = new Chip(this);
+            chip.setId(View.generateViewId());
+            filterIds[index] = chip.getId();
+            chip.setText(labels[index]);
+            chip.setCheckable(true);
+            chip.setEnsureMinTouchTargetSize(true);
+            chip.setChipBackgroundColor(new android.content.res.ColorStateList(
+                    new int[][]{new int[]{android.R.attr.state_checked}, new int[0]},
+                    new int[]{getColor(R.color.auth_brand_surface), getColor(R.color.white)}));
+            filters.addView(chip);
+        }
+
+        var pending = PendingReports.get(this).list(getString(R.string.backend_base_url), citizenId);
+        if (!pending.isEmpty()) {
+            LinearLayout local = formCard(R.color.white);
+            formText(local, "Guardados en este dispositivo", 16, true);
+            for (PendingReports.Item item : pending) {
+                try {
+                    JSONObject body = new JSONObject(item.payload);
+                    formText(local, body.optString("descripcion"), 15, false);
+                    formText(local, item.state.replace('_', ' ') + " · " + item.message, 13, false);
+                } catch (org.json.JSONException ignored) {
+                    formText(local, "Reporte local sin descripción disponible", 14, false);
+                }
+            }
+            formAction(local, "Sincronizar pendientes").setOnClickListener(view -> {
+                ReportSyncWorker.resume(this, true);
+                load();
+            });
+        }
+
+        button("+ Nuevo reporte", () -> createFromHistory.launch(
+                new android.content.Intent(this, ReportsActivity.class)
+                        .putExtra(EXTRA_CREATE_REPORT, true).putExtra("returnToHistory", true)));
+
+        LinearLayout cards = new LinearLayout(this);
+        cards.setOrientation(LinearLayout.VERTICAL);
+        content.addView(cards);
+        filters.check(filterIds[historyFilter]);
+        renderHistory(cards, owned);
+        filters.setOnCheckedStateChangeListener((group, selected) -> {
+            if (selected.isEmpty()) return;
+            int checked = selected.get(0);
+            historyFilter = checked == filterIds[1] ? 1 : checked == filterIds[2] ? 2 : 0;
+            renderHistory(cards, owned);
+        });
     }
 
-    private void addReportCard(JSONObject report) {
+    private void renderHistory(LinearLayout cards, ArrayList<JSONObject> reports) {
+        cards.removeAllViews();
+        for (JSONObject report : reports) {
+            if ((historyFilter == 1 && isClosed(report)) || (historyFilter == 2 && !isClosed(report))) continue;
+            addReportCard(cards, report);
+        }
+        if (cards.getChildCount() == 0) {
+            TextView empty = formText(cards, historyFilter == 0 ? "Todavía no tienes reportes registrados."
+                    : "No hay reportes en este filtro.", 15, false);
+            empty.setPadding(0, dp(16), 0, dp(16));
+        }
+    }
+
+    private static boolean isClosed(JSONObject report) {
+        String state = report.optString("estado");
+        return state.equals("ATENDIDO") || state.equals("RECHAZADO");
+    }
+
+    private void addReportCard(LinearLayout cards, JSONObject report) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.civic_card);
-        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+        card.setBackground(formSurface(R.color.white, 16));
+        card.setPadding(dp(16), dp(14), dp(16), dp(8));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.bottomMargin = dp(10);
-        content.addView(card, params);
-        TextView title = new TextView(this);
-        title.setText(report.optString("tipoIncidenteNombre") + " · #" + report.optInt("id"));
-        title.setTextColor(getColor(R.color.login_text));
-        title.setTextSize(18);
-        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        card.addView(title);
-        TextView detail = new TextView(this);
-        detail.setText(report.optString("descripcion"));
-        detail.setTextSize(16);
-        detail.setPadding(0, dp(8), 0, dp(10));
-        detail.setTextColor(getColor(R.color.login_text));
-        card.addView(detail);
-        TextView state = new TextView(this);
+        params.topMargin = dp(10);
+        cards.addView(card, params);
+
         String raw = report.optString("estado");
-        String readable = raw.equals("PENDIENTE_VALIDACION") ? "Pendiente de validación"
-                : raw.replace('_', ' ').toLowerCase(new java.util.Locale("es"));
-        state.setText(readable.isEmpty() ? "Estado desconocido" : readable.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + readable.substring(1));
-        state.setTextSize(14);
-        state.setTextColor(getColor(R.color.login_primary));
-        android.graphics.drawable.GradientDrawable badge = new android.graphics.drawable.GradientDrawable();
-        badge.setCornerRadius(dp(8));
-        badge.setColor(android.graphics.Color.parseColor(raw.equals("RECHAZADO") ? "#FFEBEE" : raw.equals("PENDIENTE_VALIDACION") ? "#FFF1CB" : "#E6F4F1"));
-        state.setTextColor(getColor(R.color.login_text));
-        state.setBackground(badge);
-        state.setPadding(dp(10), dp(4), dp(10), dp(4));
-        card.addView(state, new LinearLayout.LayoutParams(-2, -2));
-        MaterialButton photo = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        photo.setText("Adjuntar fotografía");
-        photo.setOnClickListener(v -> {
-            evidenceReport = report.optInt("id");
-            photoPicker.launch(new String[]{"image/*"});
+        String state = raw.isEmpty() ? "Estado desconocido" : raw.substring(0, 1)
+                + raw.substring(1).toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
+        String date = report.optString("fechaRegistroUtc", report.optString("fechaHora"));
+        if (date.length() >= 10) date = date.substring(0, 10);
+        String reference = "#" + report.optInt("id") + (date.isEmpty() ? "" : " · " + date);
+        formText(card, reference, 13, false);
+        TextView badge = formText(card, state, 13, true);
+        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(-2, -2);
+        badgeParams.topMargin = dp(5);
+        badge.setLayoutParams(badgeParams);
+        badge.setBackground(formSurface(raw.equals("RECHAZADO") ? R.color.report_badge_rejected
+                : raw.equals("PENDIENTE_VALIDACION") ? R.color.auth_selector_surface : R.color.auth_brand_surface, 12));
+        if (raw.equals("RECHAZADO")) badge.setTextColor(getColor(R.color.citizen_logout));
+        badge.setPadding(dp(10), dp(4), dp(10), dp(4));
+
+        String titleText = report.optString("tipoIncidenteNombre", "Reporte");
+        TextView title = formText(card, titleText, 19, true);
+        title.setPadding(0, dp(8), 0, dp(6));
+        title.setTextColor(getColor(R.color.login_text));
+        TextView detail = formText(card, report.optString("descripcion"), 15, false);
+        detail.setBackground(formSurface(R.color.auth_field_surface, 10));
+        detail.setPadding(dp(10), dp(8), dp(10), dp(8));
+        detail.setMaxLines(3);
+        detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
+
+        MaterialButton open = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        open.setText("Ver estado");
+        open.setOnClickListener(view -> {
+            String message = reference + "\n" + state + "\n\n" + report.optString("descripcion");
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(titleText)
+                    .setMessage(message)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
         });
-        card.addView(photo);
+        card.addView(open);
+        if (!BuildConfig.OFFLINE_DEMO) {
+            MaterialButton photo = formAction(card, "Adjuntar fotografía");
+            photo.setOnClickListener(view -> {
+                evidenceReport = report.optInt("id");
+                photoPicker.launch(new String[]{"image/*"});
+            });
+        }
     }
+
     private void requestGps(){
+        if (BuildConfig.OFFLINE_DEMO) return;
         if(!foreground){gpsResumePending=true;return;}
         gpsAttempted=true;
         if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)
@@ -393,13 +601,14 @@ public final class ReportsActivity extends AppCompatActivity {
     @Override protected void onDestroy(){cancelGps();super.onDestroy();}
 
     private void submit(MaterialButton send, int type, String description) {
-        if (description.length() < 10 || description.length() > 2000 || location == null) {
-            status.setText("Escribe entre 10 y 2000 caracteres y captura la ubicación.");
+        if (description.length() < 10 || description.length() > 2000
+                || description.equals(DESCRIPTION_TEMPLATE.trim()) || location == null) {
+            submissionStatus("Describe lo ocurrido (entre 10 y 2000 caracteres) y captura la ubicación.");
             return;
         }
-        if(!usableLocation(location)){location=null;status.setText("La ubicación venció o no es precisa. Actualízala antes de guardar.");requestGps();return;}
-        try{if(TerritorioCobertura.distrito(this,location.getLatitude(),location.getLongitude())==0){status.setText("Solo se admiten incidentes dentro de los distritos urbanos 1 al 12.");return;}}
-        catch(IOException exception){status.setText("No se pudo comprobar la cobertura territorial.");return;}
+        if(!usableLocation(location)){location=null;submissionStatus("La ubicación venció o no es precisa. Actualízala antes de guardar.");requestGps();return;}
+        try{if(TerritorioCobertura.distrito(this,location.getLatitude(),location.getLongitude())==0){submissionStatus("Solo se admiten incidentes dentro de los distritos urbanos 1 al 12.");return;}}
+        catch(IOException exception){submissionStatus("No se pudo comprobar la cobertura territorial.");return;}
         if (SessionStore.load(this) == null) {
             finish();
             return;
@@ -407,7 +616,7 @@ public final class ReportsActivity extends AppCompatActivity {
         send.setEnabled(false);
         refresh.setEnabled(false);
         Location position = location;
-        status.setText("Guardando reporte en este dispositivo…");
+        submissionStatus("Guardando reporte en este dispositivo…");
         new Thread(() -> {
             try {
                 JSONObject body = new JSONObject()
@@ -419,28 +628,43 @@ public final class ReportsActivity extends AppCompatActivity {
                 try{ReportSyncWorker.schedule(this,id);}catch(Exception ignored){/* La fila durable se reprograma al abrir la cuenta. */}
                 deliver(() -> {
                     android.widget.Toast.makeText(this, "Guardado localmente. Se confirmará cuando el servidor lo reciba.", android.widget.Toast.LENGTH_LONG).show();
+                    if (getIntent().getBooleanExtra("returnToHistory", false)) {
+                        setResult(RESULT_OK);
+                        finish();
+                        return;
+                    }
                     location = null;
                     gpsAttempted=false;
                     draftField = null;
-                    typeField = null;
                     draftText = "";
                     draftType = 0;
                     creating = false;
                     getIntent().putExtra(EXTRA_CREATE_REPORT, false);
                     heading.setText(R.string.reports_title);
+                    CitizenNavigation.attach(this, R.id.nav_reportes);
+                    ViewCompat.requestApplyInsets(content);
                     load();
                 });
             } catch (Exception error) {
                 deliver(() -> {
                     send.setEnabled(true);
                     refresh.setEnabled(true);
-                    status.setText("No se pudo guardar el reporte localmente. Conserva los datos e inténtalo otra vez.");
+                    submissionStatus("No se pudo guardar el reporte localmente. Conserva los datos e inténtalo otra vez.");
                 });
             }
         }).start();
     }
 
     private String request(String path, JSONObject body) throws IOException {
+        if (BuildConfig.OFFLINE_DEMO) {
+            if (body != null) throw new IOException("Vista previa local");
+            if (path.equals("/api/tipos-incidente")) {
+                return "[{\"id\":1,\"activo\":true,\"nombre\":\"Alumbrado público\"},{\"id\":2,\"activo\":true,\"nombre\":\"Riesgo vial\"}]";
+            }
+            return "[{\"id\":2841,\"ciudadanoId\":1,\"tipoIncidenteNombre\":\"Alumbrado público\",\"descripcion\":\"Luminaria apagada junto al ingreso de la plaza.\",\"estado\":\"PENDIENTE_VALIDACION\",\"fechaRegistroUtc\":\"2026-11-28\"},"
+                    + "{\"id\":2790,\"ciudadanoId\":1,\"tipoIncidenteNombre\":\"Riesgo vial\",\"descripcion\":\"Semáforo intermitente en una avenida con cruces peatonales.\",\"estado\":\"EN_ATENCION\",\"fechaRegistroUtc\":\"2026-11-22\"},"
+                    + "{\"id\":2655,\"ciudadanoId\":1,\"tipoIncidenteNombre\":\"Alumbrado público\",\"descripcion\":\"Falla de iluminación en un paso peatonal.\",\"estado\":\"ATENDIDO\",\"fechaRegistroUtc\":\"2026-11-19\"}]";
+        }
         String base = getString(R.string.reports_api_url);
         if (base.isEmpty()) throw new IOException("API de reportes sin configurar");
         HttpURLConnection connection = (HttpURLConnection) new URL(base + path).openConnection();

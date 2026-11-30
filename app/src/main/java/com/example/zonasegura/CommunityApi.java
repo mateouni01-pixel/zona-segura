@@ -9,6 +9,13 @@ import java.nio.charset.StandardCharsets;
 
 final class CommunityApi {
     static String call(Context context, boolean auth, String path, JSONObject json, Uri photo) throws Exception {
+        if (BuildConfig.OFFLINE_DEMO) {
+            if (json != null || photo != null) throw new IOException("Acción disponible con una cuenta conectada.");
+            if (path.equals("/api/tipos-incidente")) return "[{\"id\":1,\"activo\":true,\"nombre\":\"Alumbrado público\"},{\"id\":2,\"activo\":true,\"nombre\":\"Riesgo vial\"}]";
+            if (path.startsWith("/api/reportes/cercanos")) return "[{\"id\":1,\"tipoIncidenteNombre\":\"Alumbrado público\",\"descripcion\":\"Luminaria apagada en la plaza. Reporte de muestra.\",\"estado\":\"PENDIENTE_VALIDACION\",\"distanciaMetros\":180,\"confirmaciones\":1}]";
+            if (path.startsWith("/api/mapa/resumen")) return new JSONObject().put("zonas", new org.json.JSONArray()).put("totalReportes", 0).put("dias", android.net.Uri.parse(path).getQueryParameter("dias")).toString();
+            return "[]";
+        }
         String base = context.getString(auth ? R.string.api_base_url : R.string.reports_api_url);
         if (base.isEmpty()) throw new IOException("Configura la dirección del servidor.");
         HttpURLConnection connection = (HttpURLConnection)new URL(base + path).openConnection();

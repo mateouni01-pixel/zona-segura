@@ -28,7 +28,7 @@ El formulario consulta GPS y ubicación por red, como el mapa. Reutiliza posicio
 
 ## Prueba por Wi-Fi — 24/11/2026
 
-La compilación debug usa por defecto `http://192.168.0.5:8080`, la IP Wi-Fi actual de la PC. Android debug permite HTTP para esa IP. Recompilar e instalar el APK actualizado; abrir `backend-spring/iniciar-wifi.cmd` para iniciar la API sin ADB, con SQL Server activo. Comprobar desde el celular `http://192.168.0.5:8080/api/conexion` antes de iniciar sesión. Ambos equipos deben estar en la misma red y el firewall debe permitir Java en el puerto 8080. Si cambia la IP, actualizar la URL debug y el dominio permitido en `app/src/debug/res/xml/debug_network_security_config.xml`, y volver a compilar. Se conserva la opción `-PzonaApiUrl` para seleccionar otra URL; si usa HTTP, también requiere un dominio permitido en debug. La versión release sigue exigiendo HTTPS.
+La compilación debug usa por defecto `http://127.0.0.1:8080` con ADB reverse. Para conectar por Wi-Fi, inicia la API con `backend-spring/iniciar-wifi.cmd` y SQL Server activo. Compila con `-PzonaApiUrl=http://IP_DEL_EQUIPO:8080` y agrega la IP del equipo a los dominios HTTP permitidos en `app/src/debug/res/xml/debug_network_security_config.xml`. Ambos equipos deben estar en la misma red y el firewall debe permitir Java en el puerto 8080. Desde el celular, comprueba `/api/conexion` en esa dirección antes de iniciar sesión. La versión release exige HTTPS.
 
 ## Estructura incluida en Git
 
@@ -78,7 +78,7 @@ Las [pruebas reproducibles](pruebas/README.md) conservan 176 comprobaciones de l
 2. Deja que Gradle sincronice las dependencias.
 3. Ejecuta el módulo `app` en un emulador o dispositivo Android.
 
-La pantalla de inicio de sesión necesita la API de Zona Segura. Configura **solo `backend_base_url`** en `app/src/debug/res/values/strings.xml`: por defecto apunta a Spring Boot en `http://127.0.0.1:8080`. Tanto autenticación como reportes utilizan esa misma dirección. Para probar la implementación equivalente en C#, cambia el puerto a `5080`, recompila e inicia sesión con una cuenta registrada en esa API. No se comparten usuarios ni contraseñas entre las bases. Al cambiar de backend se descarta la sesión anterior.
+La pantalla de inicio de sesión necesita la API de Zona Segura. Autenticación y reportes comparten la URL configurada en Gradle, que en debug apunta por defecto a Spring Boot en `http://127.0.0.1:8080`. Para probar la API C# con una cuenta de su propia base, compila con `-PzonaApiUrl=http://127.0.0.1:5080`. Al cambiar de backend se descarta la sesión anterior.
 
 ## Registro y sesión
 

@@ -27,7 +27,14 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (SessionStore.load(this) != null) {
+        boolean preview = BuildConfig.OFFLINE_DEMO;
+        String savedToken = SessionStore.load(this);
+        if (preview && savedToken != null && InterfazUsuario.CIUDADANO.rol.equals(SessionStore.selectedRole(this))) {
+            startActivity(new Intent(this, HomeActivity.class));
+            finish();
+            return;
+        }
+        if (!preview && savedToken != null) {
             startActivity(new Intent(this, InterfacesActivity.class));
             finish();
             return;
@@ -50,10 +57,23 @@ public class MainActivity extends AppCompatActivity {
                 startActivity(new Intent(this, CommunityActivity.class).putExtra("page", "Crear cuenta")));
         findViewById(R.id.recoverAccount).setOnClickListener(v ->
                 startActivity(new Intent(this, CommunityActivity.class).putExtra("page", "Recuperar contraseña")));
-        loginButton.setOnClickListener(view -> submitLogin());
+        if (preview) {
+            loginButton.setText("Ver interfaz ciudadana");
+            loginButton.setOnClickListener(view -> {
+                try {
+                    SessionStore.save(this, "vista-local", getString(R.string.citizen_profile_sample_email));
+                    AuthApi.Profile profile = AuthApi.profile(getString(R.string.api_base_url), "vista-local");
+                    SessionStore.remember(this, profile);
+                    InterfaceNavigation.elegir(this, InterfazUsuario.CIUDADANO);
+                } catch (Exception error) {
+                    loginStatus.setVisibility(View.VISIBLE);
+                    loginStatus.setText("No se pudo abrir la vista local.");
+                }
+            });
+        } else loginButton.setOnClickListener(view -> submitLogin());
         passwordInput.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
-                submitLogin();
+                if (loginButton.isEnabled()) loginButton.performClick();
                 return true;
             }
             return false;
@@ -100,7 +120,7 @@ public class MainActivity extends AppCompatActivity {
                 loginButton.setEnabled(true);
                 if (outcome.status == 200) {
                     try {
-                        SessionStore.save(this, outcome.token);
+                        SessionStore.save(this, outcome.token, email);
                         passwordInput.setText("");
                         startActivity(new Intent(this, InterfacesActivity.class));
                         finish();

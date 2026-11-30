@@ -1,0 +1,3 @@
+<resources>
+    <dimen name="risk_map_viewport_height">320dp</dimen>
+</resources>

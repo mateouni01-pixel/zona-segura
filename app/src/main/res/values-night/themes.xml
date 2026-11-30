@@ -10,6 +10,7 @@
         <item name="civicColorBrandMark">#176B54</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="android:windowBackground">@color/login_background</item>
+        <item name="android:windowAnimationStyle">@style/ZonaSeguraScreenTransition</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="colorSurface">@color/white</item>
         <item name="colorOnSurface">@color/login_text</item>

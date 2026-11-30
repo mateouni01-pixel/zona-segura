@@ -4,6 +4,7 @@
   const restored=initial.length===3 && initial.every(Number.isFinite) && initial[2]>=11 && initial[2]<=19;
   const map=L.map('map',{minZoom:11,maxZoom:19,zoomControl:true,preferCanvas:true})
     .setView(restored ? [initial[0],initial[1]] : [-17.7833,-63.1821],restored ? initial[2] : 13);
+  map.zoomControl.setPosition('topright');
   const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
     maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(map);

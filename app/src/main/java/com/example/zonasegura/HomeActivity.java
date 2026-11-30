@@ -15,7 +15,6 @@ import com.google.android.material.button.MaterialButton;
 import java.io.IOException;
 
 public class HomeActivity extends AppCompatActivity {
-    private TextView welcome;
     private TextView status;
     private MaterialButton retryButton;
 
@@ -26,16 +25,24 @@ public class HomeActivity extends AppCompatActivity {
         setContentView(R.layout.activity_home);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.homeRoot), (view, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            boolean hasNavigation = findViewById(R.id.homeActions).getVisibility() == View.VISIBLE;
+            view.setPadding(bars.left, bars.top, bars.right, hasNavigation ? 0 : bars.bottom);
             return insets;
         });
 
-        welcome = findViewById(R.id.homeWelcome);
         status = findViewById(R.id.homeStatus);
         retryButton = findViewById(R.id.retryButton);
         retryButton.setOnClickListener(view -> checkSession());
-        findViewById(R.id.logoutButton).setOnClickListener(view -> logout());
-        InterfaceNavigation.agregarSelector(this,R.id.homeStatus);
+        findViewById(R.id.homeMap).setOnClickListener(view -> openMap());
+        findViewById(R.id.homeValidate).setOnClickListener(view ->
+                startActivity(new Intent(this, CommunityActivity.class).putExtra("page", "Validar reportes")));
+        findViewById(R.id.homeGuide).setOnClickListener(view ->
+                GuiaUsoActivity.abrir(this, InterfazUsuario.CIUDADANO.rol));
+        findViewById(R.id.createReportButton).setOnClickListener(view ->
+                startActivity(new Intent(this, ReportsActivity.class)
+                        .putExtra(ReportsActivity.EXTRA_CREATE_REPORT, true)));
+        findViewById(R.id.reportsButton).setOnClickListener(view ->
+                startActivity(new Intent(this, ReportsActivity.class)));
         checkSession();
     }
 
@@ -46,8 +53,7 @@ public class HomeActivity extends AppCompatActivity {
             return;
         }
         status.setText(R.string.home_checking);
-        findViewById(R.id.createReportButton).setVisibility(View.GONE);
-        findViewById(R.id.reportsButton).setVisibility(View.GONE);
+        findViewById(R.id.homeActions).setVisibility(View.GONE);
         retryButton.setVisibility(View.GONE);
         new Thread(() -> {
             AuthApi.Profile profile;
@@ -66,22 +72,17 @@ public class HomeActivity extends AppCompatActivity {
                 if (result.status == 200) {
                     if(!offline)SessionStore.remember(this,result);
                     if(!result.hasRole("CIUDADANO")){InterfaceNavigation.selector(this);return;}
-                    welcome.setText(getString(R.string.home_welcome, result.name));
-                    status.setText(getString(R.string.home_role,"CIUDADANO"));
+                    String citizenRole = getString(R.string.home_role, "CIUDADANO");
+                    status.setText(R.string.citizen_home_community);
                     if (result.hasRole("CIUDADANO")) {
+                        View profileButton = findViewById(R.id.profileButton);
+                        profileButton.setVisibility(View.VISIBLE);
+                        profileButton.setOnClickListener(view -> showProfile(result.name, citizenRole));
+                        findViewById(R.id.homeActions).setVisibility(View.VISIBLE);
                         CitizenNavigation.attach(this, R.id.nav_inicio);
+                        ViewCompat.requestApplyInsets(findViewById(R.id.homeRoot));
                         ReportSyncWorker.resume(this,false);
                         if(offline)status.setText("Sin conexión. Puedes guardar reportes pendientes y consultar el historial local.");
-                        View reports = findViewById(R.id.reportsButton);
-                        View create = findViewById(R.id.createReportButton);
-                        create.setVisibility(View.VISIBLE);
-                        create.setOnClickListener(view -> startActivity(new Intent(this, ReportsActivity.class)
-                                .putExtra(ReportsActivity.EXTRA_CREATE_REPORT, true)));
-                        CommunityActivity.addActions(this, R.id.reportsButton, "citizen");
-                        reports.setVisibility(View.VISIBLE);
-                        reports.setOnClickListener(view -> startActivity(
-                                new Intent(this, ReportsActivity.class)));
-                        InterfaceNavigation.agregarSelector(this,R.id.homeStatus);
                     }
                 } else if (result.status == 401 || result.status == 403) {
                     SessionStore.clear(this);
@@ -92,6 +93,27 @@ public class HomeActivity extends AppCompatActivity {
                 }
             });
         }).start();
+    }
+
+    private void openMap() {
+        startActivity(new Intent(this, RiskMapActivity.class));
+    }
+
+    private void showProfile(String name, String role) {
+        String email = SessionStore.email(this);
+        if (email.isEmpty()) {
+            email = getString(BuildConfig.OFFLINE_DEMO
+                    ? R.string.citizen_profile_sample_email : R.string.citizen_profile_email_unavailable);
+        }
+        androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.citizen_profile_title)
+                .setMessage(getString(R.string.citizen_profile_details, name, role, email))
+                .setNeutralButton(R.string.citizen_home_switch, (window, button) -> InterfaceNavigation.selector(this))
+                .setNegativeButton(R.string.home_logout, (window, button) -> logout())
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+        dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)
+                .setTextColor(getColor(R.color.citizen_logout));
     }
 
     private void logout() {

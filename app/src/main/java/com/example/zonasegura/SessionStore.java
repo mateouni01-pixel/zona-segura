@@ -20,8 +20,9 @@ final class SessionStore {
     private static final String TOKEN = "token";
     private static final String IV = "iv";
     private static final String BACKEND = "backend";
+    private static final String PROFILE_EMAIL = "profileEmail";
 
-    static void save(Context context, String token) throws Exception {
+    static void save(Context context, String token, String email) throws Exception {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey());
         byte[] encrypted = cipher.doFinal(token.getBytes(StandardCharsets.UTF_8));
@@ -30,7 +31,12 @@ final class SessionStore {
                 .putString(TOKEN, Base64.encodeToString(encrypted, Base64.NO_WRAP))
                 .putString(IV, Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
                 .putString(BACKEND, context.getString(R.string.backend_base_url))
+                .putString(PROFILE_EMAIL, email)
                 .apply();
+    }
+
+    static String email(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PROFILE_EMAIL, "");
     }
 
     static void remember(Context context,AuthApi.Profile profile){
