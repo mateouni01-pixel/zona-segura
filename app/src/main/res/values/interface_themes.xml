@@ -23,6 +23,10 @@
         <item name="civicColorCardBorder">#B4C9E5</item>
         <item name="civicColorBrandMark">#3F7CC4</item>
     </style>
+    <style name="Widget.ZonaSegura.Municipal.NavigationIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">?attr/colorPrimaryContainer</item>
+    </style>
+
     <style name="Theme.ZONASEGURA.Administrador" parent="Theme.ZONASEGURA">
         <item name="colorPrimary">#6F3BA5</item>
         <item name="colorSecondary">#6F3BA5</item>

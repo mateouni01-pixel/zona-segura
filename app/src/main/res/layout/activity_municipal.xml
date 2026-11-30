@@ -1,94 +1,180 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/municipalRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/civicColorBackground"
-    android:fillViewport="true">
+    android:orientation="vertical">
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="top"
-        android:orientation="vertical"
-        android:padding="24dp">
-
-        <include layout="@layout/civic_brand" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/municipal_title"
-            style="@style/CivicHeading"
-            android:accessibilityHeading="true" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/municipal_description"
-            style="@style/CivicBody" />
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:background="@drawable/civic_card"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="16dp">
 
-            <TextView
-                android:id="@+id/municipalWelcome"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/civic_profile"
-                android:textColor="?attr/civicColorText"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical">
 
-            <TextView
-                android:id="@+id/municipalCargo"
+                <ImageView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_shield" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/CivicBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/app_name" />
+
+                    <TextView
+                        style="@style/CivicHeading"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityHeading="true"
+                        android:text="@string/municipal_title"
+                        android:textSize="22sp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/municipalProfile"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="8dp"
+                    android:contentDescription="@string/civic_profile"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    app:cornerRadius="16dp"
+                    app:icon="@drawable/citizen_home_profile"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/municipalActions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                style="@style/CivicBody" />
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/civic_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/municipalWelcome"
+                        style="@style/CivicHeading"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="22sp" />
+
+                    <TextView
+                        android:id="@+id/municipalCargo"
+                        style="@style/CivicBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp" />
+
+                    <TextView
+                        android:id="@+id/municipalAccess"
+                        style="@style/CivicBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/CivicHeading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:accessibilityHeading="true"
+                    android:text="@string/municipal_coordination"
+                    android:textSize="20sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/municipalInterventions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="start|center_vertical"
+                    android:minHeight="72dp"
+                    android:text="@string/municipal_interventions"
+                    android:textAlignment="viewStart"
+                    android:textSize="18sp"
+                    app:cornerRadius="18dp"
+                    app:icon="@drawable/nav_reportes" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/municipalUnits"
+                    style="@style/Widget.ZonaSegura.Button.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="start|center_vertical"
+                    android:minHeight="64dp"
+                    android:text="@string/municipal_units"
+                    android:textAlignment="viewStart"
+                    android:textSize="18sp"
+                    app:backgroundTint="?attr/colorSurface"
+                    app:cornerRadius="18dp"
+                    app:icon="@drawable/ic_municipal"
+                    app:strokeColor="?attr/civicColorCardBorder" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/municipalAccess"
+                android:id="@+id/municipalStatus"
+                style="@style/CivicBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:accessibilityLiveRegion="polite"
+                android:text="@string/home_checking" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/municipalRetry"
+                style="@style/Widget.ZonaSegura.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                style="@style/CivicBody" />
+                android:minHeight="48dp"
+                android:text="@string/home_retry"
+                android:visibility="gone" />
         </LinearLayout>
+    </ScrollView>
 
-        <TextView
-            android:id="@+id/municipalStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:accessibilityLiveRegion="polite"
-            android:text="@string/home_checking"
-            android:textColor="?attr/civicColorSecondaryText"
-            android:textSize="15sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/municipalRetry"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/home_retry"
-            android:visibility="gone"
-            app:cornerRadius="14dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/municipalLogout"
-            style="@style/Widget.ZonaSegura.Button.Text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/home_logout"
-            app:cornerRadius="14dp" />
-    </LinearLayout>
-</ScrollView>
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/municipalNavigation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurface"
+        android:visibility="gone"
+        app:elevation="0dp"
+        app:itemActiveIndicatorStyle="@style/Widget.ZonaSegura.Municipal.NavigationIndicator"
+        app:itemIconTint="@color/municipal_navigation"
+        app:itemTextColor="@color/municipal_navigation"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/municipal_navigation" />
+</LinearLayout>

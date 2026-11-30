@@ -24,6 +24,9 @@ import java.util.List;
 import java.util.Arrays;
 
 public final class CommunityActivity extends AppCompatActivity {
+    static final String ADMIN_VERIFICATION = "Verificar reportes";
+    static final String ADMIN_MODERATION = "Moderación";
+
     private LinearLayout panel;
     private TextView status;
     private String page;
@@ -53,7 +56,6 @@ public final class CommunityActivity extends AppCompatActivity {
         switch (role) {
             case "account": pages = new String[]{"Crear cuenta","Recuperar contraseña"}; break;
             case "municipal": pages = new String[]{"Mapa de riesgo","Unidades","Recursos","Intervenciones","Órdenes municipales"}; break;
-            case "admin": pages = new String[]{"Verificar reportes","Moderación"}; break;
             default: pages = new String[]{"Mapa de riesgo","Validar reportes"};
         }
         for (String name : pages) {
@@ -145,8 +147,8 @@ public final class CommunityActivity extends AppCompatActivity {
         switch(page) {
             case "Mapa de riesgo": path="/api/mapa/zonas"; break;
             case "Intervenciones": path="/api/intervenciones"; break;
-            case "Verificar reportes": path="/api/admin/reportes-verificacion"; break;
-            case "Moderación": path="/api/moderacion/reportes"; break;
+            case ADMIN_VERIFICATION: path="/api/admin/reportes-verificacion"; break;
+            case ADMIN_MODERATION: path="/api/moderacion/reportes"; break;
             case "Validar reportes": path="/api/reportes/cercanos?lat="+lat+"&lng="+lng+"&radio=500"; break;
             default: finish(); return;
         }
