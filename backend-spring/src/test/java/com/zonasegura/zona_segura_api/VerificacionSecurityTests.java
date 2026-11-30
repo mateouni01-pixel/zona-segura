@@ -85,6 +85,8 @@ class VerificacionSecurityTests {
         @Bean AdminController adminController(AdministracionService service){return new AdminController(service);}
         @Bean JdbcTemplate jdbcTemplate(){return mock(JdbcTemplate.class);}
         @Bean PanelController panelController(JdbcTemplate db,AuthService auth){return new PanelController(db,auth);}
+        @Bean OperacionesService operacionesService(JdbcTemplate db,AuthService auth){return new OperacionesService(db,auth);}
+        @Bean OperacionesController operacionesController(OperacionesService service){return new OperacionesController(service);}
     }
 
     private JdbcTemplate preparePanel(){
@@ -125,6 +127,24 @@ class VerificacionSecurityTests {
     @Test void administrativeDashboardValidatesBounds()throws Exception {
         mvc.perform(get("/api/admin/panel").param("sur","-17.8").header("Authorization",token("ADMINISTRADOR")))
             .andExpect(status().isBadRequest());
+        verifyNoInteractions(context.getBean(JdbcTemplate.class));
+    }
+
+    @Test void municipalStaffCanListOperationalIdsAndNames()throws Exception {
+        var db=context.getBean(JdbcTemplate.class);
+        when(db.queryForObject(contains("PersonalAlcaldia"),eq(Integer.class),any(Object[].class))).thenReturn(1);
+        when(db.query(anyString(),ArgumentMatchers.<RowMapper<OperacionesService.UsuarioOperativo>>any()))
+            .thenReturn(List.of(new OperacionesService.UsuarioOperativo(41,"Ana Operativa",null,null),new OperacionesService.UsuarioOperativo(42,"Luis Operativo",7,"Sector 1")));
+        mvc.perform(get("/api/unidades/usuarios-operativos").header("Authorization",token("PERSONAL_ALCALDIA")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(41)).andExpect(jsonPath("$[0].nombre").value("Ana Operativa"))
+            .andExpect(jsonPath("$[1].unidadId").value(7)).andExpect(jsonPath("$[1].unidadNombre").value("Sector 1"))
+            .andExpect(jsonPath("$[0].correo").doesNotExist()).andExpect(jsonPath("$[0].passwordHash").doesNotExist());
+    }
+
+    @Test void operationalDirectoryRequiresMunicipalPermission()throws Exception {
+        mvc.perform(get("/api/unidades/usuarios-operativos")).andExpect(status().isUnauthorized());
+        for(var role:List.of("CIUDADANO","ADMINISTRADOR","UNIDAD_OPERATIVA"))
+            mvc.perform(get("/api/unidades/usuarios-operativos").header("Authorization",token(role))).andExpect(status().isForbidden());
         verifyNoInteractions(context.getBean(JdbcTemplate.class));
     }
 

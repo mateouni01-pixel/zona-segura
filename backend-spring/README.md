@@ -2,6 +2,10 @@
 
 API REST del proyecto Zona Segura para autenticación, reportes ciudadanos, validaciones, mapa de riesgo, administración y operaciones de patrulla.
 
+## Usuarios operativos por ID y nombre — 30/11/2026
+
+`GET /api/unidades/usuarios-operativos` permite a Personal de Alcaldía consultar `id`, `nombre`, `unidadId` y `unidadNombre` de las cuentas activas con rol `UNIDAD_OPERATIVA` y sin sanción vigente. Las cuentas sin unidad devuelven ambos campos de unidad en `null`. No expone correo ni credenciales. La web muestra el listado y permite asociar una cuenta seleccionando su ID y nombre; una cuenta ya asociada conserva visible su unidad actual. No requiere migraciones. Reiniciar Spring para activar la consulta nueva.
+
 ## Panorama administrativo — 30/11/2026
 
 `GET /api/admin/panel` permite al administrador consultar los mismos siete indicadores, reportes, zonas de concentración y filtros del panel municipal. Requiere el rol administrativo vigente y no exige un perfil de Personal de Alcaldía. La ruta municipal `GET /api/alcaldia/panel` conserva su permiso municipal. No requiere cambios de base de datos; recompilar y reiniciar la API antes de abrir el inicio administrativo actualizado del panel MVC.

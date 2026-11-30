@@ -10,6 +10,7 @@ public class OperacionesController {
     private final OperacionesService service;
     public OperacionesController(OperacionesService service){this.service=service;}
     @GetMapping("/api/unidades") public List<OperacionesService.Unidad> units(@AuthenticationPrincipal Jwt jwt){return service.units(jwt.getSubject());}
+    @GetMapping("/api/unidades/usuarios-operativos") public List<OperacionesService.UsuarioOperativo> operationalUsers(@AuthenticationPrincipal Jwt jwt){return service.operationalUsers(jwt.getSubject());}
     @PostMapping("/api/unidades") public ResponseEntity<?> unit(@AuthenticationPrincipal Jwt jwt,@RequestBody OperacionesService.UnidadEntrada input){return ResponseEntity.status(201).body(service.createUnit(jwt.getSubject(),input));}
     @PostMapping("/api/unidades/{id}/miembros") public void member(@AuthenticationPrincipal Jwt jwt,@PathVariable int id,@RequestBody OperacionesService.Miembro input){service.member(jwt.getSubject(),id,input);}
     @GetMapping("/api/recursos") public List<OperacionesService.Recurso> resources(@AuthenticationPrincipal Jwt jwt){return service.resources(jwt.getSubject());}

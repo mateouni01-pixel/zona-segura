@@ -31,6 +31,15 @@ public class OperacionesService {
     private String text(String value,int min,int max){String t=value==null?"":value.strip();if(t.length()<min||t.length()>max)throw error(HttpStatus.BAD_REQUEST,"Revisa la longitud de los campos obligatorios.");return t;}
     private UUID key(String value){try{return UUID.fromString(value);}catch(Exception e){throw error(HttpStatus.BAD_REQUEST,"solicitudId debe ser UUID.");}}
     public List<Unidad> units(String subject){municipal(subject);return db.query("SELECT id_unidad,nombre,activo FROM dbo.UnidadesOperativas ORDER BY id_unidad",(r,n)->new Unidad(r.getInt(1),r.getString(2),r.getBoolean(3)));}
+    public List<UsuarioOperativo> operationalUsers(String subject){
+        municipal(subject);
+        return db.query("SELECT u.id_usuario,u.nombre,m.id_unidad,n.nombre AS unidad_nombre FROM dbo.Usuarios u "
+                +"LEFT JOIN dbo.MiembrosUnidad m ON m.id_usuario=u.id_usuario "
+                +"LEFT JOIN dbo.UnidadesOperativas n ON n.id_unidad=m.id_unidad "
+                +"WHERE u.activo=1 AND EXISTS(SELECT 1 FROM dbo.UsuarioRoles ur JOIN dbo.Roles r ON r.id_rol=ur.id_rol WHERE ur.id_usuario=u.id_usuario AND r.nombre='UNIDAD_OPERATIVA') "
+                +"AND NOT EXISTS(SELECT 1 FROM dbo.SancionesCuenta s WHERE s.id_usuario=u.id_usuario AND s.levantada_utc IS NULL) ORDER BY u.nombre,u.id_usuario",
+                (r,n)->new UsuarioOperativo(r.getInt("id_usuario"),r.getString("nombre"),r.getObject("id_unidad",Integer.class),r.getString("unidad_nombre")));
+    }
     public Unidad createUnit(String subject,UnidadEntrada input){
         municipal(subject);String name=text(input.nombre(),1,150);
         int id=db.queryForObject("INSERT dbo.UnidadesOperativas(nombre) OUTPUT INSERTED.id_unidad VALUES(?)",Integer.class,name);
@@ -40,7 +49,7 @@ public class OperacionesService {
     public void member(String subject,int id,Miembro input){
         municipal(subject);
         if(db.queryForObject("SELECT COUNT(*) FROM dbo.UnidadesOperativas WHERE id_unidad=? AND activo=1",Integer.class,id)!=1)throw error(HttpStatus.BAD_REQUEST,"Unidad inexistente o inactiva.");
-        if(input.usuarioId()==null || db.queryForObject("SELECT COUNT(*) FROM dbo.Usuarios u JOIN dbo.UsuarioRoles ur ON ur.id_usuario=u.id_usuario JOIN dbo.Roles r ON r.id_rol=ur.id_rol WHERE u.id_usuario=? AND u.activo=1 AND r.nombre='UNIDAD_OPERATIVA'",Integer.class,input.usuarioId())!=1)
+        if(input.usuarioId()==null || db.queryForObject("SELECT COUNT(*) FROM dbo.Usuarios u JOIN dbo.UsuarioRoles ur ON ur.id_usuario=u.id_usuario JOIN dbo.Roles r ON r.id_rol=ur.id_rol WHERE u.id_usuario=? AND u.activo=1 AND r.nombre='UNIDAD_OPERATIVA' AND NOT EXISTS(SELECT 1 FROM dbo.SancionesCuenta s WHERE s.id_usuario=u.id_usuario AND s.levantada_utc IS NULL)",Integer.class,input.usuarioId())!=1)
             throw error(HttpStatus.BAD_REQUEST,"El usuario debe existir y tener el rol UNIDAD_OPERATIVA.");
         db.queryForObject("SELECT id_usuario FROM dbo.Usuarios WITH(UPDLOCK,HOLDLOCK) WHERE id_usuario=?",Integer.class,input.usuarioId());
         if(db.update("UPDATE dbo.MiembrosUnidad SET id_unidad=? WHERE id_usuario=?",id,input.usuarioId())==0)db.update("INSERT dbo.MiembrosUnidad(id_usuario,id_unidad) VALUES(?,?)",input.usuarioId(),id);
@@ -129,6 +138,7 @@ public class OperacionesService {
     public record Unidad(int id,String nombre,boolean activo){}
     public record UnidadEntrada(String nombre){}
     public record Miembro(Integer usuarioId){}
+    public record UsuarioOperativo(int id,String nombre,Integer unidadId,String unidadNombre){}
     public record Recurso(int id,String nombre,String tipo,int unidadId,boolean disponible,boolean activo){}
     public record RecursoEntrada(String nombre,String tipo,Integer unidadId,Boolean disponible,Boolean activo){}
     public record Caso(int id,String descripcion,String estado,String tipoIncidenteNombre,List<Recurso> recursosDisponibles){}
