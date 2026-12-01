@@ -30,7 +30,7 @@ public sealed class PanelModel
     public Filtros Filtros{get;set;}=new();public List<Tipo> Tipos{get;set;}=[];public Resumen Datos{get;set;}=new([],[],"","");public string? Error{get;set;}
 }
 public sealed record Recurso(int Id,string Nombre,string Tipo,int UnidadId,bool Disponible,bool Activo);
-public sealed record Unidad(int Id,string Nombre,bool Activo);
+public sealed record Unidad(int Id,string Nombre,bool Activo,List<UsuarioOperativo>? Miembros=null);
 public sealed record UsuarioOperativo(int Id,string Nombre,int? UnidadId,string? UnidadNombre);
 public sealed class UnidadesOperativasModel
 {

@@ -53,7 +53,7 @@ public class ReportesService {
 
     public List<Reporte> list(String subject) {
         int author = citizen(subject);
-        return validation(jdbc.query(REPORT_QUERY + "WHERE r.id_ciudadano=? ORDER BY r.id_reporte DESC",
+        return validation(jdbc.query(REPORT_QUERY + "WHERE r.id_ciudadano=? AND "+ReportesVisibles.condition("r")+" ORDER BY r.id_reporte DESC",
                 (rs, row) -> mapReport(rs), author));
     }
 
@@ -63,7 +63,7 @@ public class ReportesService {
     }
 
     private Reporte find(int id, int author) {
-        var reports = jdbc.query(REPORT_QUERY + "WHERE r.id_reporte=? AND r.id_ciudadano=?",
+        var reports = jdbc.query(REPORT_QUERY + "WHERE r.id_reporte=? AND r.id_ciudadano=? AND "+ReportesVisibles.condition("r"),
                 (rs, row) -> mapReport(rs), id, author);
         if (reports.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return validation(reports).get(0);
@@ -119,6 +119,7 @@ public class ReportesService {
         if(clientId!=null){
             var existing=jdbc.query(REPORT_QUERY+"WHERE r.id_ciudadano=? AND r.id_cliente=?",(rs,row)->mapReport(rs),author,clientId.toString());
             if(!existing.isEmpty()){
+                if(ReportesVisibles.deleted(jdbc,existing.get(0).id()))throw new ResponseStatusException(HttpStatus.CONFLICT,"El reporte de esta solicitud fue eliminado por Administración. No se vuelve a enviar.");
                 var r=existing.get(0);
                 if(!r.descripcion().equals(description)||r.tipoIncidenteId()!=input.tipoIncidenteId()||r.latitud().compareTo(lat)!=0||r.longitud().compareTo(lng)!=0)
                     throw new ResponseStatusException(HttpStatus.CONFLICT,"La solicitud ya existe con otros datos.");

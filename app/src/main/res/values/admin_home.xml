@@ -2,6 +2,6 @@
     <string name="admin_home_title">Administración</string>
     <string name="admin_review_heading">Revisión de reportes</string>
     <string name="admin_verify_reports">Verificar reportes</string>
-    <string name="admin_moderation">Moderación</string>
+    <string name="admin_moderation">Moderar y eliminar reportes</string>
     <string name="admin_guide">Guía de uso</string>
 </resources>

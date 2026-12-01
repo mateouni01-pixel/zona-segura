@@ -27,6 +27,14 @@ class AdministracionServiceTests {
     private final BCryptPasswordEncoder passwords = new BCryptPasswordEncoder(4);
     private List<String> storedRoles;
 
+    @Test void reportDeletionRequiresReasonAndMatchingConfirmation(){
+        for(var input:java.util.Arrays.asList(null,new AdministracionService.EliminarReporte("corto",10),
+                new AdministracionService.EliminarReporte("Motivo válido revisado",11),new AdministracionService.EliminarReporte("Motivo válido revisado",null))){
+            assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,()->service.deleteReport("1",10,input)).getStatusCode());
+        }
+        verify(db,never()).update(startsWith("INSERT dbo.AuditoriaAdministrativa"),any(Object[].class));
+    }
+
     @BeforeEach
     void prepare() throws Exception {
         db = mock(JdbcTemplate.class);

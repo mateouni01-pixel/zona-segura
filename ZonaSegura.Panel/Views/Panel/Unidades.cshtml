@@ -12,15 +12,17 @@
 <form asp-action="CrearUnidad" method="post" class="surface d-flex flex-wrap gap-3 mb-4"><div class="flex-grow-1"><label for="nombre" class="form-label">Nombre de la unidad</label><input id="nombre" name="nombre" class="form-control" maxlength="150" required/></div><button class="btn btn-primary align-self-end">Registrar unidad</button></form>
 <p class="muted">Al asociar una cuenta que ya pertenece a otra unidad, cambiará su unidad actual.</p>
 <div class="review-grid">@foreach(var u in Model.Unidades){
-    var miembros=Model.Usuarios.Where(usuario=>usuario.UnidadId==u.Id).ToList();
+    var miembros=u.Miembros??Model.Usuarios.Where(usuario=>usuario.UnidadId==u.Id).ToList();
     var candidatos=Model.Usuarios.Where(usuario=>usuario.UnidadId!=u.Id).ToList();
     <section class="surface"><h2>@u.Nombre</h2><p class="muted">Unidad #@u.Id · @(u.Activo?"Activa":"Inactiva")</p>
-        @if(miembros.Count>0){<ul>@foreach(var miembro in miembros){<li>#@miembro.Id · @miembro.Nombre</li>}</ul>}else if(Model.Error==null){<p class="muted">Sin cuentas operativas activas asociadas.</p>}
+        @if(miembros.Count>0){<ul class="list-unstyled">@foreach(var miembro in miembros){<li class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2"><span>#@miembro.Id · @miembro.Nombre</span><form asp-action="RetirarMiembro" method="post" onsubmit="return confirm('¿Retirar a este usuario de la unidad? Su cuenta se conservará.');"><input type="hidden" name="id" value="@u.Id"/><input type="hidden" name="usuarioId" value="@miembro.Id"/><button class="btn btn-outline-danger btn-sm" disabled="@(Model.Error!=null)">Retirar usuario</button></form></li>}</ul>}else if(Model.Error==null){<p class="muted">Sin usuarios asociados.</p>}
         @if(u.Activo){<form asp-action="AsociarMiembro" method="post"><input type="hidden" name="id" value="@u.Id"/>
             <label for="usuario-@u.Id" class="form-label">Usuario operativo · ID y nombre</label>
             <select id="usuario-@u.Id" name="usuarioId" class="form-select" required disabled="@(Model.Error!=null||candidatos.Count==0)"><option value="">Selecciona un usuario operativo</option>
                 @foreach(var usuario in candidatos){<option value="@usuario.Id">#@usuario.Id · @usuario.Nombre · @(usuario.UnidadId.HasValue?$"Actualmente en {usuario.UnidadNombre}":"Disponible para asociar")</option>}
             </select><button class="btn btn-outline-primary mt-3" disabled="@(Model.Error!=null||candidatos.Count==0)">Asociar cuenta</button>
         </form>}
+        <form asp-action="EliminarUnidad" method="post" class="mt-4" onsubmit="return confirm('¿Eliminar esta unidad? Sus usuarios quedarán libres para reasignarlos y sus recursos quedarán inactivos. Se conserva el historial.');"><input type="hidden" name="id" value="@u.Id"/><button class="btn btn-outline-danger" disabled="@(Model.Error!=null)">Eliminar unidad</button></form>
+        <p class="muted mt-2">Las órdenes activas deben finalizar antes de eliminar la unidad. Para retirar al último operativo habilitado con órdenes pendientes, asocia primero un reemplazo.</p>
     </section>
 }</div>

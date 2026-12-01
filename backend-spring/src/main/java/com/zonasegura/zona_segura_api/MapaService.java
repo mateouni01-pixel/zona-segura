@@ -37,7 +37,7 @@ public class MapaService {
         Instant now = Instant.now(), since = now.minusSeconds(dias*86400L);
         String sql = "SELECT CAST(FLOOR(u.longitud*200) AS int) AS x, CAST(FLOOR(u.latitud*200) AS int) AS y, COUNT(*) AS cantidad "
                 + "FROM dbo.Reportes r JOIN dbo.UbicacionesGPS u ON u.id_ubicacion=r.id_ubicacion "
-                + "WHERE r.estado IN ('VALIDADO','EN_ATENCION','ATENDIDO') AND r.fecha_hora>=? AND r.fecha_hora<=? "
+                + "WHERE "+ReportesVisibles.condition("r")+" AND r.estado IN ('VALIDADO','EN_ATENCION','ATENDIDO') AND r.fecha_hora>=? AND r.fecha_hora<=? "
                 + "AND u.latitud>=? AND u.latitud<? AND u.longitud>=? AND u.longitud<? ";
         List<Object> parameters = new ArrayList<>(List.of(
                 Timestamp.valueOf(since.atOffset(ZoneOffset.UTC).toLocalDateTime()),

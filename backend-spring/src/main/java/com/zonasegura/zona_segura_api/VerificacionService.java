@@ -43,7 +43,7 @@ public class VerificacionService {
         coordinates(lat,lng);
         if(radio!=RADIO_METROS)throw error(HttpStatus.BAD_REQUEST,"El radio de validación es 500 metros.");
         // Prefiltro geográfico conservador; la distancia final se calcula con Haversine.
-        return jdbc.query(QUERY+"WHERE r.estado='PENDIENTE_VALIDACION' AND r.id_ciudadano<>? "
+        return jdbc.query(QUERY+"WHERE "+ReportesVisibles.condition("r")+" AND r.estado='PENDIENTE_VALIDACION' AND r.id_ciudadano<>? "
                 + "AND u.latitud BETWEEN ? AND ? ORDER BY r.id_reporte DESC",
                 (rs,row)->data(rs),voter,lat-0.005,lat+0.005).stream()
                 .filter(report->distance(lat,lng,report.lat(),report.lng())<=RADIO_METROS)
@@ -74,7 +74,7 @@ public class VerificacionService {
 
     public List<Detalle> administrativeReports(String subject) {
         administrator(subject);
-        return jdbc.query(QUERY+"WHERE r.estado IN ('PENDIENTE_VALIDACION','VALIDADO') "
+        return jdbc.query(QUERY+"WHERE "+ReportesVisibles.condition("r")+" AND r.estado IN ('PENDIENTE_VALIDACION','VALIDADO') "
                 + "AND NOT EXISTS(SELECT 1 FROM dbo.VerificacionesInstitucionales i WHERE i.id_reporte=r.id_reporte) ORDER BY r.id_reporte DESC",
                 (rs,row)->detail(data(rs),false,null,true));
     }
@@ -103,6 +103,7 @@ public class VerificacionService {
     private void lock(int id) {
         if(jdbc.query("SELECT id_reporte FROM dbo.Reportes WITH (UPDLOCK,HOLDLOCK) WHERE id_reporte=?",(rs,row)->rs.getInt(1),id).isEmpty())
             throw error(HttpStatus.NOT_FOUND,"Reporte inexistente.");
+        if(ReportesVisibles.deleted(jdbc,id))throw error(HttpStatus.NOT_FOUND,"Reporte inexistente.");
     }
     private Datos find(int id) { return jdbc.query(QUERY+"WHERE r.id_reporte=?",(rs,row)->data(rs),id).get(0); }
     private Datos data(ResultSet rs)throws SQLException {

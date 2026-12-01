@@ -15,6 +15,7 @@ import java.util.*;
 /** Recursos, coordinación municipal y bandeja de la unidad operativa asignada. */
 public final class OperationsActivity extends AppCompatActivity {
     private LinearLayout panel,record;private TextView status;private String page;private boolean busy;
+    private JSONArray operationalUsers=new JSONArray();private AlertDialog currentDialog;private boolean resumed;
     private JSONArray units=new JSONArray();private final Handler timer=new Handler(Looper.getMainLooper());
     private final Runnable refresh=new Runnable(){@Override public void run(){if(!busy)load();timer.postDelayed(this,30000);}};
     @Override protected void onCreate(Bundle state){InterfaceAppearance.apply(this);super.onCreate(state);
@@ -24,8 +25,9 @@ public final class OperationsActivity extends AppCompatActivity {
         ScrollView scroll=new ScrollView(this);panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);int inset=CivicUi.dp(this,18);panel.setPadding(inset,inset,inset,inset);scroll.addView(panel);setContentView(scroll);scroll.setBackgroundColor(InterfaceAppearance.color(this,R.attr.civicColorBackground));
         ViewCompat.setOnApplyWindowInsetsListener(scroll,(v,i)->{var b=i.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.ime());v.setPadding(b.left,b.top,b.right,b.bottom);return i;});load();
     }
-    @Override protected void onResume(){super.onResume();timer.postDelayed(refresh,30000);}
-    @Override protected void onPause(){timer.removeCallbacks(refresh);super.onPause();}
+    @Override protected void onResume(){super.onResume();resumed=true;if(currentDialog==null)timer.postDelayed(refresh,30000);}
+    @Override protected void onPause(){resumed=false;timer.removeCallbacks(refresh);super.onPause();}
+    @Override protected void onDestroy(){if(currentDialog!=null)currentDialog.dismiss();timer.removeCallbacks(refresh);super.onDestroy();}
     private void shell(){record=null;panel.removeAllViews();CivicUi.text(panel,"ZONA SEGURA · ALCALDÍA",13,true).setTextColor(InterfaceAppearance.color(this,androidx.appcompat.R.attr.colorPrimary));CivicUi.heading(panel,page);
         status=label("");button("Actualizar",this::load);button("Volver",this::finish);
         panel.addView(GuiaUsoActivity.boton(this,SessionStore.selectedRole(this)));
@@ -37,7 +39,8 @@ public final class OperationsActivity extends AppCompatActivity {
             String path=page.equals("Recursos")?"/api/recursos":page.equals("Unidades")?"/api/unidades":page.equals("Intervenciones")?"/api/intervenciones":page.equals("Órdenes municipales")?"/api/intervenciones/ordenes":"/api/operativa/ordenes";
             JSONArray rows=new JSONArray(ApiClient.call(this,"GET",path,null));
             JSONArray availableUnits=page.equals("Recursos")?new JSONArray(ApiClient.call(this,"GET","/api/unidades",null)):new JSONArray();
-            deliver(()->{busy=false;units=availableUnits;status.setText("");display(rows);});
+            JSONArray users=page.equals("Unidades")?new JSONArray(ApiClient.call(this,"GET","/api/unidades/usuarios-operativos",null)):new JSONArray();
+            deliver(()->{busy=false;units=availableUnits;operationalUsers=users;status.setText("");display(rows);});
         }catch(Exception e){deliver(()->{busy=false;status.setText("No se pudo cargar. "+e.getMessage());});}}).start();
     }
     private void display(JSONArray rows){
@@ -52,7 +55,16 @@ public final class OperationsActivity extends AppCompatActivity {
                 button("Editar recurso",()->resource(row));
             }else if(page.equals("Unidades")){
                 label("#"+row.optInt("id")+" · "+row.optString("nombre"));
+                JSONArray members=row.optJSONArray("miembros");
+                if(members==null){members=new JSONArray();for(int index=0;index<operationalUsers.length();index++){JSONObject user=operationalUsers.optJSONObject(index);if(user!=null&&user.optInt("unidadId",-1)==row.optInt("id"))members.put(user);}}
+                if(members.length()==0)label("Sin usuarios asociados.");
+                for(int index=0;index<members.length();index++){
+                    JSONObject user=members.optJSONObject(index);if(user==null)continue;
+                    label("#"+user.optInt("id")+" · "+user.optString("nombre"));
+                    dangerButton("Retirar usuario #"+user.optInt("id"),()->confirmChange("Retirar usuario", "¿Retirar a #"+user.optInt("id")+" · "+user.optString("nombre")+" de esta unidad? Su cuenta se conservará.","/api/unidades/"+row.optInt("id")+"/miembros/"+user.optInt("id"),"Retirar"));
+                }
                 button("Asociar cuenta operativa",()->member(row.optInt("id")));
+                dangerButton("Eliminar unidad",()->confirmChange("Eliminar "+row.optString("nombre"),"Sus usuarios quedarán libres para reasignarlos y sus recursos quedarán inactivos. Se conserva el historial. Las órdenes activas deben finalizar antes de eliminar la unidad.","/api/unidades/"+row.optInt("id"),"Eliminar"));
             }else if(page.equals("Intervenciones")){
                 label("Reporte #"+row.optInt("id")+" · "+row.optString("tipoIncidenteNombre")+"\n"+row.optString("descripcion")+"\n"+row.optString("estado"));
                 if(row.optString("estado").equals("VALIDADO")){
@@ -66,12 +78,17 @@ public final class OperationsActivity extends AppCompatActivity {
     private LinearLayout form(){LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(CivicUi.dp(this,20),CivicUi.dp(this,8),CivicUi.dp(this,20),CivicUi.dp(this,8));return box;}
     private EditText input(LinearLayout box,String hint,String value){return CivicUi.field(box,hint,value);}
     private Spinner spinner(LinearLayout box,List<String> options){Spinner s=new Spinner(this);s.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,options));s.setMinimumHeight(CivicUi.dp(this,52));s.setPadding(CivicUi.dp(this,12),0,CivicUi.dp(this,12),0);s.setBackground(CivicUi.surface(this,InterfaceAppearance.color(this,com.google.android.material.R.attr.colorSurface)));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=CivicUi.dp(this,10);box.addView(s,p);return s;}
-    private AlertDialog dialog(String title,LinearLayout box){AlertDialog d=new AlertDialog.Builder(this).setTitle(title).setView(box).setNegativeButton("Cancelar",null).setPositiveButton("Guardar",null).create();d.setOnDismissListener(ignored->timer.postDelayed(refresh,30000));timer.removeCallbacks(refresh);d.show();return d;}
+    private void showDialog(AlertDialog dialog){currentDialog=dialog;timer.removeCallbacks(refresh);dialog.setOnDismissListener(ignored->{currentDialog=null;if(resumed&&!isFinishing())timer.postDelayed(refresh,30000);});dialog.show();}
+    private AlertDialog dialog(String title,LinearLayout box){ScrollView scroll=new ScrollView(this);scroll.addView(box);AlertDialog d=new AlertDialog.Builder(this).setTitle(title).setView(scroll).setNegativeButton("Cancelar",null).setPositiveButton("Guardar",null).create();showDialog(d);return d;}
+    private void confirmChange(String title,String message,String path,String action){AlertDialog d=new AlertDialog.Builder(this).setTitle(title).setMessage(message).setNegativeButton("Cancelar",null).setPositiveButton(action,null).create();showDialog(d);d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->write("DELETE",path,null,d));}
     private void newUnit(){LinearLayout f=form();EditText name=input(f,"Nombre de la unidad","");AlertDialog d=dialog("Registrar unidad",f);
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String text=name.getText().toString().trim();if(text.isEmpty()||text.length()>150){name.setError("Usa de 1 a 150 caracteres.");return;}write("POST","/api/unidades",json("nombre",text),d);});
     }
-    private void member(int id){LinearLayout f=form();EditText user=input(f,"ID de usuario con rol UNIDAD_OPERATIVA","");user.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);AlertDialog d=dialog("Asociar cuenta a la unidad",f);
-        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{try{int uid=Integer.parseInt(user.getText().toString());if(uid<=0)throw new NumberFormatException();write("POST","/api/unidades/"+id+"/miembros",json("usuarioId",uid),d);}catch(NumberFormatException e){user.setError("Indica un ID válido.");}});
+    private void member(int id){LinearLayout f=form();List<Integer> ids=new ArrayList<>();List<String> labels=new ArrayList<>();
+        for(int index=0;index<operationalUsers.length();index++){JSONObject user=operationalUsers.optJSONObject(index);if(user==null||user.optInt("unidadId",-1)==id)continue;ids.add(user.optInt("id"));labels.add("#"+user.optInt("id")+" · "+user.optString("nombre")+" · "+(user.isNull("unidadId")?"Disponible":user.optString("unidadNombre")));}
+        if(ids.isEmpty()){Toast.makeText(this,"No hay otros usuarios operativos habilitados para asociar.",Toast.LENGTH_LONG).show();return;}
+        CivicUi.text(f,"Selecciona un usuario por ID y nombre. Si pertenece a otra unidad, cambiará su asociación.",15,false);Spinner selected=spinner(f,labels);AlertDialog d=dialog("Asociar cuenta a la unidad",f);
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->write("POST","/api/unidades/"+id+"/miembros",json("usuarioId",ids.get(selected.getSelectedItemPosition())),d));
     }
     private void resource(JSONObject old){
         List<String> names=new ArrayList<>();List<Integer> ids=new ArrayList<>();
@@ -118,4 +135,5 @@ public final class OperationsActivity extends AppCompatActivity {
     private static void put(JSONObject j,String key,Object value){try{j.put(key,value);}catch(JSONException e){throw new IllegalArgumentException(e);}}
     private TextView label(String text){return CivicUi.text(record==null?panel:record,text,16,false);}
     private void button(String text,Runnable action){CivicUi.button(record==null?panel:record,text,true,()->{if(!busy)action.run();});}
+    private void dangerButton(String text,Runnable action){MaterialButton button=CivicUi.button(record==null?panel:record,text,true,()->{if(!busy)action.run();});int color=getColor(R.color.citizen_logout);button.setTextColor(color);button.setStrokeColor(android.content.res.ColorStateList.valueOf(color));}
 }

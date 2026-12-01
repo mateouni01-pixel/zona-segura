@@ -28,6 +28,7 @@ public class PanelController {
                 ||sur < -90||norte > 90||oeste < -180||este > 180||sur>=norte||oeste>=este))throw bad();
         String sql="SELECT r.id_reporte,r.descripcion,r.estado,r.fecha_hora,r.indice_veracidad,t.nombre,g.latitud,g.longitud FROM dbo.Reportes r JOIN dbo.TiposIncidente t ON t.id_tipo=r.id_tipo JOIN dbo.UbicacionesGPS g ON g.id_ubicacion=r.id_ubicacion WHERE r.fecha_hora>=? AND r.fecha_hora<?";
         List<Object> args=new ArrayList<>(List.of(Timestamp.valueOf(start.atStartOfDay()),Timestamp.valueOf(end.plusDays(1).atStartOfDay())));
+        sql+=" AND "+ReportesVisibles.condition("r");
         if(tipoIncidenteId!=null){sql+=" AND r.id_tipo=?";args.add(tipoIncidenteId);}
         if(estado!=null){sql+=" AND r.estado=?";args.add(estado);}
         if(veracidadMinima!=null){sql+=" AND r.indice_veracidad>=?";args.add(veracidadMinima);}

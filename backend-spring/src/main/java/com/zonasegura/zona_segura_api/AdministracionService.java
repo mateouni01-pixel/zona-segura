@@ -164,7 +164,20 @@ public class AdministracionService {
 
     public List<ReporteModeracion> reports(String subject) {
         profile(subject);
-        return db.query(REPORTS + "WHERE r.estado IN ('PENDIENTE_VALIDACION','VALIDADO','RECHAZADO') ORDER BY negativos DESC,r.id_reporte DESC", this::report);
+        return db.query(REPORTS + "WHERE "+ReportesVisibles.condition("r")+" ORDER BY negativos DESC,r.id_reporte DESC", this::report);
+    }
+
+    @Transactional
+    public void deleteReport(String subject,int id,EliminarReporte input){
+        int actor=mutation(subject);
+        String reason=reason(input==null?null:input.motivo());
+        if(id<=0||input.confirmacionId()==null||input.confirmacionId()!=id)throw error(HttpStatus.BAD_REQUEST,"Confirma el ID del reporte que deseas eliminar.");
+        int author=author(id);lockUser(author);lockReport(id);
+        if(ReportesVisibles.deleted(db,id))return;
+        var before=findReport(id);
+        if(count("SELECT COUNT(*) FROM dbo.OrdenesIntervencion WHERE id_reporte=? AND estado_atencion='ASIGNADA'",id)>0)
+            throw error(HttpStatus.CONFLICT,"El reporte tiene una orden activa. Finaliza la atención antes de eliminarlo.");
+        appendAudit("REPORTE_ELIMINADO",id,author,actor,reason,"Reporte #"+id+" retirado de los listados y mapas; estado previo "+before.estado()+"; historial y decisiones conservados.");
     }
 
     @Transactional
@@ -293,7 +306,7 @@ public class AdministracionService {
     }
 
     private ReporteModeracion findReport(int id) {
-        var reports = db.query(REPORTS + "WHERE r.id_reporte=?", this::report, id);
+        var reports = db.query(REPORTS + "WHERE r.id_reporte=? AND "+ReportesVisibles.condition("r"), this::report, id);
         if (reports.isEmpty()) throw error(HttpStatus.NOT_FOUND, "Reporte inexistente.");
         return reports.get(0);
     }
@@ -317,6 +330,7 @@ public class AdministracionService {
     public record Usuario(int id, String nombre, String correo, boolean activo, List<String> roles, boolean sancionado) { }
     public record CambioUsuario(List<String> roles, Boolean activo, String motivo) { }
     public record EliminarUsuario(String motivo, Integer confirmacionId) { }
+    public record EliminarReporte(String motivo,Integer confirmacionId) { }
     public record NuevoUsuario(String nombre, String correo, String password, List<String> roles, String motivo) { }
     public record Motivo(String motivo) { }
     public record ReporteModeracion(int id, String tipoIncidenteNombre, String descripcion, String estado, double indiceVeracidad, int votosNegativos, int autorId, boolean sancionado, boolean verificadoInstitucionalmente, boolean sancionPrevia) { }

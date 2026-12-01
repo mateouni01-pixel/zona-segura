@@ -475,6 +475,18 @@
               "funcion": "Muestra recurso, unidad, instrucciones, aviso y resultado de cada orden.",
               "requisito": "",
               "resultado": "La unidad operativa registra la atención desde su propia interfaz."
+            },
+            {
+              "boton": "Retirar usuario",
+              "funcion": "Quita la asociación del usuario con esa unidad, sin borrar su cuenta ni su rol.",
+              "requisito": "Confirma el retiro. Si es el último operativo habilitado y hay órdenes activas, asocia primero un reemplazo.",
+              "resultado": "El usuario queda disponible para asociarlo a otra unidad y pierde acceso a la bandeja anterior."
+            },
+            {
+              "boton": "Eliminar unidad",
+              "funcion": "Retira la unidad del listado, libera sus usuarios y deja inactivos sus recursos, conservando el historial.",
+              "requisito": "Confirma la eliminación. La unidad no debe tener órdenes activas.",
+              "resultado": "Las órdenes cerradas y sus avisos históricos se conservan."
             }
           ]
         }
@@ -526,8 +538,8 @@
             },
             {
               "boton": "Asociar cuenta operativa",
-              "funcion": "Vincula un usuario a la unidad elegida mediante su ID.",
-              "requisito": "La cuenta debe tener el rol Unidad Operativa.",
+              "funcion": "Permite seleccionar un usuario operativo habilitado por su ID y nombre y asociarlo a esta unidad.",
+              "requisito": "La cuenta debe estar activa, sin sanciones y tener el rol Unidad Operativa. Para trasladar al último operativo con órdenes activas, asocia primero un reemplazo.",
               "resultado": "La cuenta podrá consultar las órdenes de esa unidad activa; conceder el rol por sí solo no realiza esta asociación."
             },
             {
@@ -535,6 +547,18 @@
               "funcion": "Confirma el formulario de creación o asociación abierto.",
               "requisito": "Revisa los datos y el ID antes de confirmar.",
               "resultado": ""
+            },
+            {
+              "boton": "Retirar usuario",
+              "funcion": "Quita la asociación del usuario con esa unidad, sin borrar su cuenta ni su rol.",
+              "requisito": "Confirma el retiro. Si es el último operativo habilitado y hay órdenes activas, asocia primero un reemplazo.",
+              "resultado": "El usuario queda disponible para asociarlo a otra unidad y pierde acceso a la bandeja anterior."
+            },
+            {
+              "boton": "Eliminar unidad",
+              "funcion": "Retira la unidad del listado, libera sus usuarios y deja inactivos sus recursos, conservando el historial.",
+              "requisito": "Confirma la eliminación. La unidad no debe tener órdenes activas.",
+              "resultado": "Las órdenes cerradas y sus avisos históricos se conservan."
             }
           ]
         },
@@ -773,6 +797,12 @@
               "funcion": "Abre la administración de la cuenta del autor.",
               "requisito": "",
               "resultado": ""
+            },
+            {
+              "boton": "Eliminar reporte",
+              "funcion": "Retira el reporte de los listados y mapas y registra la decisión en la auditoría.",
+              "requisito": "Escribe un motivo de 10 a 2000 caracteres, confirma el ID y acepta la eliminación. Si tiene una orden activa, primero debe finalizarse.",
+              "resultado": "Se conserva el historial de votos, revisiones y órdenes cerradas. El ciudadano no puede reenviar la misma solicitud eliminada."
             }
           ]
         },
@@ -862,6 +892,12 @@
               "funcion": "Vuelve a consultar la bandeja abierta.",
               "requisito": "Conexión y cuenta administrativa vigente.",
               "resultado": ""
+            },
+            {
+              "boton": "Eliminar reporte",
+              "funcion": "Retira el reporte de los listados y mapas y registra la decisión en la auditoría.",
+              "requisito": "Escribe un motivo de 10 a 2000 caracteres, confirma el ID y acepta la eliminación. Si tiene una orden activa, primero debe finalizarse.",
+              "resultado": "Se conserva el historial de votos, revisiones y órdenes cerradas. El ciudadano no puede reenviar la misma solicitud eliminada."
             }
           ]
         }

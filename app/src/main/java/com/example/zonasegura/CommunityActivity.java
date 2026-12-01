@@ -278,6 +278,11 @@ public final class CommunityActivity extends AppCompatActivity {
                 if(row.optBoolean("sancionado"))label("La cuenta del reportante tiene el acceso suspendido. El levantamiento se gestiona desde el panel administrativo.");
                 else if(row.optBoolean("sancionPrevia"))label("Este reporte ya fue utilizado para una sanción. No se vuelve a sancionar el mismo hecho.");
                 else if(state.equals("RECHAZADO"))button("Suspender acceso del reportante",()->moderate(id,true));
+                if(state.equals("EN_ATENCION"))label("Para eliminar este reporte, primero finaliza su orden activa.");
+                else {
+                    MaterialButton delete=CivicUi.button(rowCard,"Eliminar reporte",true,()->{if(!busy)deleteReport(id);});
+                    int danger=getColor(R.color.citizen_logout);delete.setTextColor(danger);delete.setStrokeColor(android.content.res.ColorStateList.valueOf(danger));
+                }
             } else {
                 exportRows.add(new String[]{String.valueOf(id),type,state});
                 if(state.equals("VALIDADO")){
@@ -395,6 +400,24 @@ public final class CommunityActivity extends AppCompatActivity {
             dialog.dismiss();post("/api/reportes/"+id+(sanction?"/sancion":"/rechazo"),body);
         }));
         dialog.show();
+    }
+
+    private void deleteReport(int id){
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(20),dp(8),dp(20),dp(8));
+        EditText reason=CivicUi.field(form,"Motivo de eliminación (10–2000 caracteres)","");reason.setMinLines(3);reason.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        EditText confirmation=CivicUi.field(form,"Escribe el ID "+id+" para confirmar","");confirmation.setInputType(InputType.TYPE_CLASS_NUMBER);
+        ScrollView scroll=new ScrollView(this);scroll.addView(form);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Eliminar reporte #"+id)
+                .setMessage("Dejará de aparecer en los listados y mapas. Se conserva su historial y se registra el motivo y tu cuenta en la auditoría.")
+                .setView(scroll).setNegativeButton("Cancelar",null).setPositiveButton("Eliminar reporte",null).create();
+        dialog.setOnShowListener(ignored->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view->{
+            if(busy)return;String text=reason.getText().toString().trim();
+            if(text.length()<10||text.length()>2000){reason.setError("Escribe un motivo de 10 a 2000 caracteres.");return;}
+            try{if(Integer.parseInt(confirmation.getText().toString().trim())!=id)throw new NumberFormatException();}
+            catch(NumberFormatException error){confirmation.setError("El ID debe coincidir con el reporte #"+id);return;}
+            JSONObject body=new JSONObject();put(body,"motivo",text);put(body,"confirmacionId",id);
+            dialog.dismiss();run(()->{ApiClient.call(this,"DELETE","/api/admin/reportes/"+id,body);return this::render;});
+        }));dialog.show();
     }
 
     private void verify(int id,boolean confirms){

@@ -89,6 +89,40 @@ class VerificacionSecurityTests {
         @Bean OperacionesController operacionesController(OperacionesService service){return new OperacionesController(service);}
     }
 
+    @Test void unitRemovalRoutesRejectAnonymousAndOtherRoles()throws Exception {
+        for(String path:List.of("/api/unidades/10","/api/unidades/10/miembros/41")){
+            mvc.perform(delete(path)).andExpect(status().isUnauthorized());
+            for(String role:List.of("CIUDADANO","ADMINISTRADOR","UNIDAD_OPERATIVA"))
+                mvc.perform(delete(path).header("Authorization",token(role))).andExpect(status().isForbidden());
+        }
+        verifyNoInteractions(context.getBean(JdbcTemplate.class));
+    }
+
+    @Test void unitRemovalChecksTheCurrentRoleEvenWithOldMunicipalToken()throws Exception {
+        String previousToken=token("PERSONAL_ALCALDIA");
+        when(auth.profile("1")).thenReturn(new AuthService.Profile(1,"Cuenta",List.of("CIUDADANO"),1));
+        mvc.perform(delete("/api/unidades/10").header("Authorization",previousToken)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/unidades/10/miembros/41").header("Authorization",previousToken)).andExpect(status().isForbidden());
+    }
+
+    @Test void onlyAdministratorCanDeleteReportsWithReasonAndConfirmation()throws Exception {
+        String path="/api/admin/reportes/10",body="{\"motivo\":\"Reporte duplicado revisado\",\"confirmacionId\":10}";
+        mvc.perform(delete(path).contentType("application/json").content(body)).andExpect(status().isUnauthorized());
+        for(String role:List.of("CIUDADANO","PERSONAL_ALCALDIA","UNIDAD_OPERATIVA"))
+            mvc.perform(delete(path).contentType("application/json").content(body).header("Authorization",token(role))).andExpect(status().isForbidden());
+        var service=context.getBean(AdministracionService.class);verify(service,never()).deleteReport(anyString(),anyInt(),any());
+        mvc.perform(delete(path).contentType("application/json").content(body).header("Authorization",token("ADMINISTRADOR"))).andExpect(status().isNoContent());
+        verify(service).deleteReport("1",10,new AdministracionService.EliminarReporte("Reporte duplicado revisado",10));
+    }
+
+    @Test void reportDeletionRejectsRevokedAdministratorRole()throws Exception {
+        String previousToken=token("ADMINISTRADOR");
+        when(auth.profile("1")).thenReturn(new AuthService.Profile(1,"Cuenta",List.of("CIUDADANO"),1));
+        mvc.perform(delete("/api/admin/reportes/10").contentType("application/json").content("{\"motivo\":\"Reporte duplicado revisado\",\"confirmacionId\":10}")
+                .header("Authorization",previousToken)).andExpect(status().isForbidden());
+        verify(context.getBean(AdministracionService.class),never()).deleteReport(anyString(),anyInt(),any());
+    }
+
     private JdbcTemplate preparePanel(){
         var db=context.getBean(JdbcTemplate.class);
         when(db.query(anyString(),ArgumentMatchers.<RowMapper<PanelController.Fila>>any(),any(Object[].class)))

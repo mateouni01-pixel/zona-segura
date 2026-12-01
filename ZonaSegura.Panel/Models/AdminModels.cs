@@ -54,6 +54,12 @@ public sealed class ModeracionModel
     public List<ReporteModeracion> Reportes{get;set;}=[];
     public string? Error{get;set;}
 }
+public sealed class EliminarReporteModel
+{
+    [Range(1,int.MaxValue)]public int Id{get;set;}
+    [Required,StringLength(2000,MinimumLength=10)]public string Motivo{get;set;}="";
+    [Required,Compare(nameof(Id),ErrorMessage="El ID de confirmación no coincide con el reporte.")]public int? ConfirmacionId{get;set;}
+}
 public sealed class AuditoriaModel
 {
     [Range(1,int.MaxValue)]public int? UsuarioId{get;set;}

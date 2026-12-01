@@ -176,11 +176,33 @@ try{
     Check(municipalHome.Contains("portal-alcaldia")&&municipalHome.Contains("Mapa y reportes")&&!municipalHome.Contains("Menú de Administrador"),"Alcaldía conserva su propia interfaz");
     Check(!municipalHome.Contains("/Panel/Verificar")&&!municipalHome.Contains("data-verificar-url")&&municipalHome.Contains("En espera de validación"),"El mapa municipal conserva la separación de validación");
     Check(municipalHome.Contains("data-datos-url=\"/Panel/Datos\"")&&Regex.IsMatch(municipalHome,"/Panel/Asignar(?:/11|\\?id=11)")&&municipalHome.Contains("Crear orden"),"Alcaldía conserva su mapa y la creación de órdenes al compartir la vista");
+    var moderationRaw=await adminBrowser.GetStringAsync("/Admin/Moderacion");
+    var moderation=WebUtility.HtmlDecode(moderationRaw);
+    Check(moderation.Contains("Eliminar reporte #10")&&moderation.Contains("Eliminar reporte #12")&&moderation.Contains("primero finaliza su orden activa"),"Administración puede eliminar reportes pendientes y cerrados, con aviso para los que están en atención");
+    var reportToken=WebUtility.HtmlDecode(Regex.Match(moderationRaw,"name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value);
+    var deletionFields=new Dictionary<string,string>{["__RequestVerificationToken"]=reportToken,["Id"]="10",["Motivo"]="Reporte duplicado revisado",["ConfirmacionId"]="11"};
+    var beforeReportDeletion=api.ReportDeletions;
+    using(var wrongConfirmation=await adminBrowser.PostAsync("/Admin/EliminarReporte",new FormUrlEncodedContent(deletionFields)))
+        Check(wrongConfirmation.StatusCode==HttpStatusCode.Redirect&&api.ReportDeletions==beforeReportDeletion,"Un ID de confirmación distinto impide eliminar el reporte");
+    deletionFields["ConfirmacionId"]="10";deletionFields["Motivo"]="corto";
+    using(var shortReason=await adminBrowser.PostAsync("/Admin/EliminarReporte",new FormUrlEncodedContent(deletionFields)))
+        Check(shortReason.StatusCode==HttpStatusCode.Redirect&&api.ReportDeletions==beforeReportDeletion,"La eliminación exige un motivo válido");
+    deletionFields["Motivo"]="Reporte duplicado revisado";
+    using(var deletedReport=await adminBrowser.PostAsync("/Admin/EliminarReporte",new FormUrlEncodedContent(deletionFields)))
+        Check(deletedReport.StatusCode==HttpStatusCode.Redirect&&api.LastMethod==HttpMethod.Delete&&api.LastPath=="/api/admin/reportes/10"&&api.LastBody.GetProperty("confirmacionId").GetInt32()==10&&api.LastBody.GetProperty("motivo").GetString()=="Reporte duplicado revisado","La eliminación envía el ID, motivo y confirmación al endpoint exclusivo de Administración");
+    beforeReportDeletion=api.ReportDeletions;
+    using(var unsafeReport=await adminBrowser.PostAsync("/Admin/EliminarReporte",new FormUrlEncodedContent(new Dictionary<string,string>{["Id"]="10",["Motivo"]="Reporte duplicado revisado",["ConfirmacionId"]="10"})))
+        Check(unsafeReport.StatusCode==HttpStatusCode.BadRequest&&api.ReportDeletions==beforeReportDeletion,"La eliminación de reportes está protegida contra solicitudes sin antifalsificación");
+    using(var forbiddenReport=await municipalBrowser.PostAsync("/Admin/EliminarReporte",new FormUrlEncodedContent(deletionFields)))
+        Check(forbiddenReport.StatusCode==HttpStatusCode.Redirect&&forbiddenReport.Headers.Location!.ToString().Contains("AccesoDenegado")&&api.ReportDeletions==beforeReportDeletion,"Personal de Alcaldía no puede eliminar reportes");
     var unitsRaw=await municipalBrowser.GetStringAsync("/Panel/Unidades");
     var units=WebUtility.HtmlDecode(unitsRaw);
     Check(units.Contains("#41")&&units.Contains("Ana <operativa>")&&units.Contains("#42")&&units.Contains("Luis Operativo"),"Alcaldía ve el ID y nombre de los usuarios operativos en Unidades");
     Check(units.Contains("Disponible para asociar")&&units.Contains("Sector 1")&&units.Contains("Unidad #1"),"Las cuentas sin unidad se distinguen de las ya asociadas");
-    Check(Regex.IsMatch(units,"<select[^>]*name=\"usuarioId\"")&&units.Contains("value=\"41\"")&&!Regex.IsMatch(units,"<input[^>]*name=\"usuarioId\""),"La asociación permite elegir por ID y nombre en vez de escribir un identificador");
+    var associationForm=Regex.Match(units,"<form[^>]*action=\"/Panel/AsociarMiembro\"[\\s\\S]*?</form>").Value;
+    Check(Regex.IsMatch(associationForm,"<select[^>]*name=\"usuarioId\"")&&associationForm.Contains("value=\"41\"")&&!Regex.IsMatch(associationForm,"<input[^>]*name=\"usuarioId\""),"La asociación permite elegir por ID y nombre en vez de escribir un identificador");
+    Check(units.Contains("Retirar usuario")&&units.Contains("Eliminar unidad")&&units.Contains("Marta Inactiva"),"Las unidades muestran sus miembros, incluso inactivos, y las acciones de retiro y eliminación");
+    Check(units.Contains("onsubmit=\"return confirm(")&&units.Contains("Se conserva el historial"),"Las acciones requieren confirmar e informan que se conserva el historial");
     Check(unitsRaw.Contains("Ana &lt;operativa&gt;")&&!unitsRaw.Contains("Ana <operativa>"),"Los nombres operativos se codifican como texto seguro en la página");
     api.NoOperationalUsers=true;
     var emptyUnits=WebUtility.HtmlDecode(await municipalBrowser.GetStringAsync("/Panel/Unidades"));
@@ -189,6 +211,22 @@ try{
     var unitToken=WebUtility.HtmlDecode(Regex.Match(unitsRaw,"name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value);
     using(var associated=await municipalBrowser.PostAsync("/Panel/AsociarMiembro",new FormUrlEncodedContent(new Dictionary<string,string>{["__RequestVerificationToken"]=unitToken,["id"]="1",["usuarioId"]="41"})))
         Check(associated.StatusCode==HttpStatusCode.Redirect&&api.LastPath=="/api/unidades/1/miembros"&&api.LastBody.GetProperty("usuarioId").GetInt32()==41,"La selección envía el ID correcto al asociar la cuenta operativa");
+    using(var removed=await municipalBrowser.PostAsync("/Panel/RetirarMiembro",new FormUrlEncodedContent(new Dictionary<string,string>{["__RequestVerificationToken"]=unitToken,["id"]="1",["usuarioId"]="43"})))
+        Check(removed.StatusCode==HttpStatusCode.Redirect&&api.LastMethod==HttpMethod.Delete&&api.LastPath=="/api/unidades/1/miembros/43","Retirar un usuario elimina únicamente su asociación con la unidad indicada");
+    using(var deleted=await municipalBrowser.PostAsync("/Panel/EliminarUnidad",new FormUrlEncodedContent(new Dictionary<string,string>{["__RequestVerificationToken"]=unitToken,["id"]="2"})))
+        Check(deleted.StatusCode==HttpStatusCode.Redirect&&api.LastMethod==HttpMethod.Delete&&api.LastPath=="/api/unidades/2","Eliminar una unidad usa DELETE con el ID seleccionado");
+    var beforeUnsafeDelete=api.UnitChanges;
+    using(var missingToken=await municipalBrowser.PostAsync("/Panel/EliminarUnidad",new FormUrlEncodedContent(new Dictionary<string,string>{["id"]="1"})))
+        Check(missingToken.StatusCode==HttpStatusCode.BadRequest&&api.UnitChanges==beforeUnsafeDelete,"No se elimina una unidad sin protección antifalsificación");
+    using(var invalidId=await municipalBrowser.PostAsync("/Panel/RetirarMiembro",new FormUrlEncodedContent(new Dictionary<string,string>{["__RequestVerificationToken"]=unitToken,["id"]="1",["usuarioId"]="0"})))
+        Check(invalidId.StatusCode==HttpStatusCode.Redirect&&api.UnitChanges==beforeUnsafeDelete,"Los IDs inválidos no llegan a la API al retirar un usuario");
+    api.UnitBusy=true;
+    using(var blocked=await municipalBrowser.PostAsync("/Panel/EliminarUnidad",new FormUrlEncodedContent(new Dictionary<string,string>{["__RequestVerificationToken"]=unitToken,["id"]="1"}))){}
+    var blockedUnits=WebUtility.HtmlDecode(await municipalBrowser.GetStringAsync("/Panel/Unidades"));
+    Check(blockedUnits.Contains("La unidad tiene órdenes activas"),"La página explica el bloqueo de eliminación por órdenes activas");
+    api.UnitBusy=false;
+    using(var forbiddenRemoval=await adminBrowser.PostAsync("/Panel/RetirarMiembro",new FormUrlEncodedContent(new Dictionary<string,string>{["id"]="1",["usuarioId"]="42"})))
+        Check(forbiddenRemoval.StatusCode==HttpStatusCode.Redirect&&forbiddenRemoval.Headers.Location!.ToString().Contains("AccesoDenegado"),"El retiro de usuarios mantiene el permiso de Personal de Alcaldía");
     using(var deniedUnits=await adminBrowser.GetAsync("/Panel/Unidades"))
         Check(deniedUnits.StatusCode==HttpStatusCode.Redirect&&deniedUnits.Headers.Location!.ToString().Contains("AccesoDenegado"),"El listado de operativos conserva el permiso de Personal de Alcaldía");
     using(var deniedData=await municipalBrowser.GetAsync("/Admin/Datos"))
@@ -351,6 +389,10 @@ sealed class FakeApi:HttpMessageHandler
     public int Requests{get;private set;}
     public JsonElement LastBody{get;private set;}
     public string? LastPath{get;private set;}
+    public HttpMethod? LastMethod{get;private set;}
+    public bool UnitBusy{get;set;}
+    public int UnitChanges{get;private set;}
+    public int ReportDeletions{get;private set;}
     public string? LastQuery{get;private set;}
     public bool PanelUnavailable{get;set;}
     public bool NoOperationalUsers{get;set;}
@@ -365,6 +407,7 @@ sealed class FakeApi:HttpMessageHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken ct){
         Requests++;
         LastPath=request.RequestUri?.AbsolutePath;
+        LastMethod=request.Method;
         LastQuery=request.RequestUri?.Query;
         LastIdempotencyKey=request.Headers.TryGetValues("Idempotency-Key",out var keys)?keys.Single():null;
         if(LastPath=="/api/auth/login")return new(HttpStatusCode.OK){Content=JsonContent.Create(new{token="test-token",idUsuario=1,nombre="Usuario de prueba",roles=LoginRoles})};
@@ -375,7 +418,8 @@ sealed class FakeApi:HttpMessageHandler
         if(LastPath is "/api/admin/perfil" or "/api/alcaldia/perfil")return new(RejectProfile?HttpStatusCode.Forbidden:HttpStatusCode.OK){Content=JsonContent.Create(new{detalle="El perfil ya no está autorizado."})};
         if(LastPath=="/api/tipos-incidente")return new(HttpStatusCode.OK){Content=JsonContent.Create(new[]{new Tipo(1,"Alumbrado",true),new Tipo(2,"Infraestructura peligrosa",true),new Tipo(3,"Asalto",true),new Tipo(4,"Confrontamiento",true),new Tipo(5,"Manifestación",true),new Tipo(6,"Accidente de tránsito",true),new Tipo(7,"Otros",true),new Tipo(8,"Tipo inactivo",false)})};
         if(LastPath=="/api/mapa/resumen")return new(HttpStatusCode.OK){Content=JsonContent.Create(new MapaCiudadano([],0,7,DateTimeOffset.UtcNow.AddDays(-7),DateTimeOffset.UtcNow))};
-        if(request.Method==HttpMethod.Get&&LastPath=="/api/unidades")return new(HttpStatusCode.OK){Content=JsonContent.Create(new[]{new Unidad(1,"Sector 1",true),new Unidad(2,"Sector 2",true)})};
+        if(request.Method==HttpMethod.Get&&LastPath=="/api/unidades")return new(HttpStatusCode.OK){Content=JsonContent.Create(new[]{new Unidad(1,"Sector 1",true,[new UsuarioOperativo(42,"Luis Operativo",1,"Sector 1"),new UsuarioOperativo(43,"Marta Inactiva",1,"Sector 1")]),new Unidad(2,"Sector 2",true,[])})};
+        if(request.Method==HttpMethod.Get&&LastPath=="/api/moderacion/reportes")return new(HttpStatusCode.OK){Content=JsonContent.Create(new[]{new ReporteModeracion(10,"Alumbrado","Reporte pendiente de prueba","PENDIENTE_VALIDACION",0,0,41,false),new ReporteModeracion(11,"Alumbrado","Reporte en atención","EN_ATENCION",1,0,41,false),new ReporteModeracion(12,"Alumbrado","Reporte cerrado de prueba","ATENDIDO",1,0,41,false)})};
         if(LastPath=="/api/unidades/usuarios-operativos")return new(HttpStatusCode.OK){Content=JsonContent.Create(NoOperationalUsers?Array.Empty<UsuarioOperativo>():new[]{new UsuarioOperativo(41,"Ana <operativa>",null,null),new UsuarioOperativo(42,"Luis Operativo",1,"Sector 1")})};
         if(LastPath=="/api/operativa/ordenes")return new(HttpStatusCode.OK){Content=JsonContent.Create(new[]{TestOrder,TestOrder with{Id=32,EstadoOrden="ATENDIDA",Estado="ATENDIDO",Resultado="Ronda finalizada",EstadoNotificacion="LEIDA",CierreUtc="2026-11-29T12:00:00Z"}})};
         if(request.Method==HttpMethod.Get&&LastPath=="/api/reportes")return new(HttpStatusCode.OK){Content=JsonContent.Create(new[]{
@@ -393,7 +437,12 @@ sealed class FakeApi:HttpMessageHandler
         ],[],"2026-11-20","2026-11-25"))};}
         if(request.Method==HttpMethod.Get&&LastPath=="/api/admin/usuarios/42")return new(HttpStatusCode.OK){Content=JsonContent.Create(new UsuarioAdministrado(42,"Cuenta de prueba","prueba@example.com",true,["CIUDADANO"],false))};
         if(request.Method==HttpMethod.Get)return new(HttpStatusCode.OK){Content=JsonContent.Create(Array.Empty<object>())};
+        if(request.Method==HttpMethod.Delete&&LastPath!.StartsWith("/api/unidades/")){
+            UnitChanges++;
+            return UnitBusy?new(HttpStatusCode.Conflict){Content=JsonContent.Create(new{detalle="La unidad tiene órdenes activas. Finalízalas antes de eliminarla."})}:new(HttpStatusCode.NoContent);
+        }
         LastBody=await request.Content!.ReadFromJsonAsync<JsonElement>(ct);
+        if(request.Method==HttpMethod.Delete&&LastPath!.StartsWith("/api/admin/reportes/")){ReportDeletions++;return new(HttpStatusCode.NoContent);}
         if(LastPath=="/api/unidades/1/miembros")return new(HttpStatusCode.NoContent);
         if(LastPath=="/api/reportes"){ReportRequests++;return new(HttpStatusCode.Created){Content=JsonContent.Create(new ReporteCiudadano(11,"Incidente de prueba del ciudadano",DateTimeOffset.UtcNow,"PENDIENTE_VALIDACION",1,1,"Alumbrado",-17.7833,-63.1821))};}
         if(LastPath=="/api/operativa/ordenes/31/atender")return new(HttpStatusCode.OK){Content=JsonContent.Create(TestOrder with{EstadoOrden="ATENDIDA"})};

@@ -2,6 +2,15 @@
 
 API REST del proyecto Zona Segura para autenticación, reportes ciudadanos, validaciones, mapa de riesgo, administración y operaciones de patrulla.
 
+## Gestión de unidades y eliminación administrativa — 30/11/2026
+
+- `GET /api/unidades` devuelve las unidades activas e incluye sus miembros por ID y nombre, también si una cuenta está inactiva.
+- `DELETE /api/unidades/{id}/miembros/{usuarioId}` retira solo la asociación. La cuenta y sus roles se conservan. Con órdenes activas debe permanecer otro operativo habilitado; la misma regla se aplica al trasladar un miembro.
+- `DELETE /api/unidades/{id}` retira la unidad del listado, desasocia sus miembros y desactiva sus recursos. Se conserva el registro de unidad para las órdenes históricas. Las órdenes activas bloquean esta acción.
+- `DELETE /api/admin/reportes/{id}` exige rol Administrador, `motivo` de 10–2000 caracteres y `confirmacionId` igual al ID de la ruta. Registra `REPORTE_ELIMINADO` en la auditoría existente y oculta el reporte de las consultas operativas, ciudadanas, validaciones y mapas; conserva votos, revisiones y órdenes cerradas. No admite eliminación con una orden activa ni reenvío de una solicitud eliminada.
+
+Estas funciones no requieren nuevas tablas ni columnas sobre la base Sprint 3 actualizada. Las mutaciones de unidades, miembros, recursos y asignación comparten bloqueos de unidad dentro de transacciones. No se crean órdenes para unidades sin operativos habilitados. `test bootJar` aprobó 79 pruebas, incluidas las pruebas SQL Server con datos temporales y reversión de toda la transacción.
+
 ## Usuarios operativos por ID y nombre — 30/11/2026
 
 `GET /api/unidades/usuarios-operativos` permite a Personal de Alcaldía consultar `id`, `nombre`, `unidadId` y `unidadNombre` de las cuentas activas con rol `UNIDAD_OPERATIVA` y sin sanción vigente. Las cuentas sin unidad devuelven ambos campos de unidad en `null`. No expone correo ni credenciales. La web muestra el listado y permite asociar una cuenta seleccionando su ID y nombre; una cuenta ya asociada conserva visible su unidad actual. No requiere migraciones. Reiniciar Spring para activar la consulta nueva.

@@ -1,5 +1,13 @@
 # Zona Segura (Android)
 
+## Retirar operativos, eliminar unidades y reportes — 30/11/2026
+
+Personal de Alcaldía puede **Retirar usuario** de una unidad sin borrar su cuenta ni su rol, y **Eliminar unidad** conservando las órdenes y avisos históricos. La unidad eliminada desaparece del listado, sus miembros quedan libres y sus recursos quedan inactivos. Se bloquea la eliminación con órdenes activas y el retiro o traslado del último operativo habilitado mientras haya órdenes pendientes. Una unidad sin operativos habilitados no recibe nuevas órdenes. Web y Android incluyen confirmaciones y el selector por ID y nombre; también pueden retirarse miembros inactivos.
+
+En **Administración > Moderación** se puede **Eliminar reporte**, indicando un motivo y confirmando el ID. Spring registra una marca permanente `REPORTE_ELIMINADO` en la auditoría existente, conservando el reporte, votos, revisiones y órdenes cerradas. Los listados, indicadores, mapas y validaciones excluyen esa marca; no se admite reenviar la misma solicitud eliminada. Si hay una orden activa, debe finalizarse antes de eliminar. No requiere nuevas tablas ni columnas sobre la base Sprint 3 actualizada.
+
+Recompilar/reiniciar Spring y el panel, e instalar el APK nuevo para ver estas acciones. La verificación de Spring pasó 79 pruebas, incluidas las de SQL Server con fixtures revertidos. Las primeras 242 comprobaciones MVC de unidades pasaron; la suite ampliada para eliminar reportes compiló, pero Windows bloqueó la DLL con Control de aplicaciones (`0x800711C7`). No se modificaron políticas de Windows.
+
 ## Estética unificada de Android — 30/11/2026
 
 Se integra `Rediseño-final-UI` conservando las mejoras actuales de `main`: siete categorías obtenidas desde Spring, campo obligatorio de Otros con borrador, nombres y estado de las validaciones y la pantalla de Patrulla. El acceso, los tableros, mapa, reportes, selector de interfaces, guías, moderación, unidades, recursos y formularios operativos comparten botones redondeados, tarjetas y campos Material. Se mantienen los colores por rol. La etiqueta visible es **Cuadrilla de mantenimiento** y el contrato sigue enviando `CUADRILLA`.

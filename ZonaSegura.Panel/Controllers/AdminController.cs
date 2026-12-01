@@ -119,6 +119,13 @@ public sealed class AdminController(ZonaApi api):PanoramaController(api,"api/adm
         catch(Exception e)when(EsErrorServicio(e)){TempData["Error"]=Mensaje(e);}
         return RedirectToAction(nameof(Moderacion));
     }
+    [HttpPost]public async Task<IActionResult> EliminarReporte([Bind("Id,Motivo,ConfirmacionId")]EliminarReporteModel model,CancellationToken ct)
+    {
+        if(!ModelState.IsValid){TempData["Error"]="Escribe un motivo de 10 a 2000 caracteres y confirma el ID del reporte.";return RedirectToAction(nameof(Moderacion));}
+        try{await Api.Send<string>(HttpMethod.Delete,$"api/admin/reportes/{model.Id}",new{Motivo=model.Motivo.Trim(),model.ConfirmacionId},true,ct);TempData["Exito"]="Reporte eliminado de los listados y mapas. La acción y el historial quedan conservados en la auditoría.";}
+        catch(Exception e)when(EsErrorServicio(e)){TempData["Error"]=Mensaje(e);}
+        return RedirectToAction(nameof(Moderacion));
+    }
     [HttpPost]public async Task<IActionResult> Sancionar([Bind("Id,Motivo")]MotivoAdminModel model,CancellationToken ct)
     {
         if(!ModelState.IsValid){TempData["Error"]="Indica el reporte y un motivo de 10 a 2000 caracteres.";return RedirectToAction(nameof(Moderacion));}

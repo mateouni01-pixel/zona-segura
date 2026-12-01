@@ -48,6 +48,9 @@ public class AdminController {
     @GetMapping("/auditoria")
     public List<AdministracionService.Auditoria> auditoria(@AuthenticationPrincipal Jwt jwt,
             @RequestParam(required=false) Integer usuarioId) { return service.audit(jwt.getSubject(), usuarioId); }
+    @DeleteMapping("/reportes/{id}")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void eliminarReporte(@AuthenticationPrincipal Jwt jwt,@PathVariable int id,@RequestBody AdministracionService.EliminarReporte input){service.deleteReport(jwt.getSubject(),id,input);}
     @DeleteMapping("/usuarios/{id}")
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void eliminar(@AuthenticationPrincipal Jwt jwt, @PathVariable int id,
