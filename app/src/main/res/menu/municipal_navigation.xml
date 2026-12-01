@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/municipalNavHome" android:title="@string/municipal_nav_home" android:icon="@drawable/nav_inicio" />
+    <item android:id="@+id/municipalNavMap" android:title="@string/municipal_nav_map" android:icon="@drawable/nav_mapa" />
+    <item android:id="@+id/municipalNavResources" android:title="@string/municipal_resources" android:icon="@drawable/municipal_nav_resources" />
+    <item android:id="@+id/municipalNavOrders" android:title="@string/municipal_nav_orders" android:icon="@drawable/nav_reportes" />
+</menu>

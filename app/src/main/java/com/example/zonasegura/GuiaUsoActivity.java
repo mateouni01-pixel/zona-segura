@@ -47,7 +47,7 @@ public final class GuiaUsoActivity extends AppCompatActivity {
         MaterialButton back=new MaterialButton(this,null,com.google.android.material.R.attr.materialButtonOutlinedStyle);back.setText("Volver");back.setOnClickListener(view->finish());content.addView(back);
         TextView title=texto(content,"Guías de uso",28);ViewCompat.setAccessibilityHeading(title,true);
         texto(content,interfaz.nombre,20);texto(content,"Conoce qué hace cada botón y qué necesitas antes de utilizarlo. Esta ayuda también está disponible sin conexión.",16);
-        EditText search=new EditText(this);search.setHint("Buscar en la guía");search.setSingleLine(true);search.setTextSize(16);search.setTextColor(InterfaceAppearance.color(this,R.attr.civicColorText));content.addView(search);
+        EditText search=CivicUi.field(content,"Buscar en la guía","");search.setSingleLine(true);
         MaterialButton clear=new MaterialButton(this,null,com.google.android.material.R.attr.materialButtonOutlinedStyle);clear.setText("Limpiar búsqueda");clear.setOnClickListener(view->search.setText(""));content.addView(clear);
         sections=new LinearLayout(this);sections.setOrientation(LinearLayout.VERTICAL);content.addView(sections);
         try(var input=getAssets().open("guias-uso.json");var output=new ByteArrayOutputStream()){
@@ -72,7 +72,7 @@ public final class GuiaUsoActivity extends AppCompatActivity {
                 if(query.isEmpty()||fold(full).contains(query))selected.add(item);
             }
             if(selected.isEmpty())continue;
-            MaterialCardView card=new MaterialCardView(this);card.setRadius(dp(14));card.setStrokeWidth(dp(1));card.setStrokeColor(InterfaceAppearance.color(this,R.attr.civicColorCardBorder));
+            MaterialCardView card=new MaterialCardView(this);card.setRadius(dp(16));card.setStrokeWidth(dp(1));card.setStrokeColor(InterfaceAppearance.color(this,R.attr.civicColorCardBorder));
             LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(14),dp(12),dp(14),dp(12));card.addView(box);
             MaterialButton heading=new MaterialButton(this,null,com.google.android.material.R.attr.materialButtonOutlinedStyle);heading.setText(section.optString("titulo")+" ("+selected.size()+")");ViewCompat.setAccessibilityHeading(heading,true);box.addView(heading);
             LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);box.addView(body);body.setVisibility(!query.isEmpty()||matches==0?View.VISIBLE:View.GONE);

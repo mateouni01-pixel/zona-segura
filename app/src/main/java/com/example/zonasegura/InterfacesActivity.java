@@ -20,7 +20,7 @@ public final class InterfacesActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         ScrollView scroll=new ScrollView(this);content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(24),dp(24),dp(24),dp(24));
-        scroll.addView(content);scroll.setFillViewport(true);scroll.setBackgroundResource(R.color.login_background);setContentView(scroll);
+        scroll.addView(content);scroll.setFillViewport(true);scroll.setBackgroundResource(R.color.auth_background);setContentView(scroll);
         ViewCompat.setOnApplyWindowInsetsListener(scroll,(view,insets)->{var bars=insets.getInsets(WindowInsetsCompat.Type.systemBars());view.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});
         comprobar(null);
     }
@@ -61,8 +61,8 @@ public final class InterfacesActivity extends AppCompatActivity {
         if(InterfazUsuario.disponibles(profile.roles).isEmpty())texto(content,"Tu cuenta no tiene interfaces disponibles. Solicita una revisión de permisos.",16);
         boton(content,"Actualizar mis roles",()->comprobar(null));boton(content,"Cerrar sesión",()->{SessionStore.clear(this);login();});
     }
-    private TextView texto(LinearLayout box,String value,int size){TextView view=new TextView(box.getContext());view.setText(value);view.setTextSize(size);view.setTextColor(InterfaceAppearance.color(box.getContext(),R.attr.civicColorText));view.setPadding(0,dp(8),0,dp(8));box.addView(view);return view;}
-    private void boton(LinearLayout box,String title,Runnable action){MaterialButton button=new MaterialButton(box.getContext());button.setText(title);button.setOnClickListener(view->{if(!busy)action.run();});box.addView(button,new LinearLayout.LayoutParams(-1,-2));}
+    private TextView texto(LinearLayout box,String value,int size){TextView view=CivicUi.text(box,value,size,size>=20);if(size>=24)ViewCompat.setAccessibilityHeading(view,true);return view;}
+    private void boton(LinearLayout box,String title,Runnable action){CivicUi.button(box,title,!title.startsWith("Entrar como"),()->{if(!busy)action.run();});}
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
     private void login(){startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));finish();}
 }

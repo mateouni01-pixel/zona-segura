@@ -82,9 +82,12 @@ public final class RiskMapActivity extends AppCompatActivity {
         if(state!=null){days=state.getInt("days",7);selectedType=state.getInt("type");centerLat=state.getDouble("lat",centerLat);centerLng=state.getDouble("lng",centerLng);zoom=state.getInt("zoom",13);}
         restoredType=selectedType;
         setContentView(R.layout.activity_risk_map);
-        if ("CIUDADANO".equals(SessionStore.selectedRole(this))) CitizenNavigation.attach(this, R.id.nav_mapa);
+        boolean citizenNavigation = "CIUDADANO".equals(SessionStore.selectedRole(this));
+        if (citizenNavigation) CitizenNavigation.attach(this, R.id.nav_mapa);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.riskMapRoot),(v,insets)->{
-            var bars=insets.getInsets(WindowInsetsCompat.Type.systemBars());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;
+            var bars=insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(bars.left,bars.top,bars.right,citizenNavigation ? 0 : bars.bottom);
+            return insets;
         });
         status=findViewById(R.id.riskMapStatus);tilesNotice=findViewById(R.id.riskMapTilesNotice);
         locationStatus=findViewById(R.id.riskMapLocationStatus);
@@ -115,6 +118,7 @@ public final class RiskMapActivity extends AppCompatActivity {
         web.setWebViewClient(new LocalMapClient());web.addJavascriptInterface(new MapBridge(),"ZonaMap");
         web.setOnTouchListener((v,event)->{v.getParent().requestDisallowInterceptTouchEvent(event.getActionMasked()!=MotionEvent.ACTION_UP && event.getActionMasked()!=MotionEvent.ACTION_CANCEL);return false;});
         MaterialCheckBox heat=findViewById(R.id.riskMapHeat);
+        if (state != null) heat.setChecked(state.getBoolean("showRisk", true));
         heat.setOnCheckedChangeListener((button,checked)->web.evaluateJavascript("window.showRisk && window.showRisk("+checked+")",null));
         web.loadUrl("https://"+ASSET_HOST+"/assets/mapa/mapa.html#"+centerLat+","+centerLng+","+zoom);
         loadTypes();
@@ -263,7 +267,7 @@ public final class RiskMapActivity extends AppCompatActivity {
     private abstract static class Selection implements AdapterView.OnItemSelectedListener {
         @Override public void onNothingSelected(AdapterView<?> parent){}
     }
-    @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);state.putInt("days",days);state.putInt("type",selectedType);state.putDouble("lat",centerLat);state.putDouble("lng",centerLng);state.putInt("zoom",zoom);}
+    @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);state.putInt("days",days);state.putInt("type",selectedType);state.putDouble("lat",centerLat);state.putDouble("lng",centerLng);state.putInt("zoom",zoom);MaterialCheckBox heat=findViewById(R.id.riskMapHeat);if(heat!=null)state.putBoolean("showRisk",heat.isChecked());}
     @Override protected void onResume(){super.onResume();resumed=true;ui.removeCallbacks(autoRefresh);ui.postDelayed(autoRefresh,30000);startLocation();}
     @Override protected void onPause(){resumed=false;stopLocation();clearLocation();ui.removeCallbacks(autoRefresh);super.onPause();}
     @Override protected void onDestroy(){stopLocation();generation.incrementAndGet();worker.shutdownNow();ui.removeCallbacksAndMessages(null);if(web!=null){web.removeJavascriptInterface("ZonaMap");web.destroy();}super.onDestroy();}

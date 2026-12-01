@@ -2,6 +2,11 @@
     <!-- Base application theme. -->
     <style name="Base.Theme.ZONASEGURA" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/login_primary</item>
+        <item name="colorSecondary">@color/login_primary</item>
+        <item name="colorPrimaryContainer">@color/auth_brand_surface</item>
+        <item name="colorOnPrimaryContainer">@color/login_primary</item>
+        <item name="colorSecondaryContainer">@color/auth_brand_surface</item>
+        <item name="colorOnSecondaryContainer">@color/login_primary</item>
         <item name="civicColorBackground">@color/login_background</item>
         <item name="civicColorText">@color/login_text</item>
         <item name="civicColorSecondaryText">@color/login_secondary_text</item>
@@ -10,6 +15,7 @@
         <item name="civicColorBrandMark">#176B54</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="android:windowBackground">@color/login_background</item>
+        <item name="android:windowAnimationStyle">@style/ZonaSeguraScreenTransition</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="colorSurface">@color/white</item>
         <item name="colorOnSurface">@color/login_text</item>

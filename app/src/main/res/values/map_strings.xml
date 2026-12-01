@@ -1,6 +1,7 @@
 <resources>
     <string name="map_back">Volver</string>
     <string name="map_title">Mapa de riesgo</string>
+    <string name="map_density">Densidad de incidentes</string>
     <string name="map_description">Consulta incidentes confirmados en el área visible. Desliza el mapa o usa los botones de zoom. Se actualiza automáticamente mientras está abierto.</string>
     <string name="map_type">Tipo de incidente</string>
     <string name="map_period">Período</string>

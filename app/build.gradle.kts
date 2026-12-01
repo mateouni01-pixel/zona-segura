@@ -16,9 +16,11 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "OFFLINE_DEMO", "false")
     }
 
     buildFeatures {
+        buildConfig = true
         resValues = true
     }
     sourceSets.getByName("main").assets.srcDir(rootProject.file("compartido"))
@@ -26,6 +28,13 @@ android {
     buildTypes {
         debug {
             resValue("string", "backend_base_url", providers.gradleProperty("zonaApiUrl").getOrElse("http://10.26.6.24:8080"))
+        }
+        create("preview") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".preview"
+            matchingFallbacks += listOf("debug")
+            buildConfigField("boolean", "OFFLINE_DEMO", "true")
+            resValue("string", "backend_base_url", "")
         }
         release {
             resValue("string", "backend_base_url", providers.gradleProperty("zonaApiUrl").getOrElse(""))

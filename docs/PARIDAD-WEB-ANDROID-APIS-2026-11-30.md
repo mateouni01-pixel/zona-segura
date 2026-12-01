@@ -10,11 +10,11 @@ No tienen todas las mismas pantallas. Las funciones nuevas pedidas expresamente 
 | Otros con texto obligatorio | Sí | Sí, incluido en el APK generado el 30/11/2026 |
 | Administración: siete indicadores, filtros y mapa territorial | Sí | No; el menú administrativo móvil ofrece verificación y moderación |
 | Alcaldía: selector de usuario operativo por ID y nombre | Sí | No; todavía solicita el ID manualmente |
-| Etiqueta Cuadrilla de mantenimiento | Sí, formulario web | Todavía muestra CUADRILLA |
+| Etiqueta Cuadrilla de mantenimiento | Sí, formulario web | Sí, incorporada al unificar la estética |
 | Patrulla: órdenes, avisos y cierre de atención | Sí | Sí |
 | Administración de cuentas y auditoría | Sí | No hay pantallas equivalentes en el menú administrativo móvil actual |
 
-Se revisaron `CommunityActivity`, `AdminActivity`, `OperationsActivity`, `ReportsActivity`, la navegación y las vistas MVC. El APK disponible se generó antes de los últimos cambios del panel. No se verificó qué APK está instalado en el teléfono. La dirección debug sigue siendo de la red local; después de publicar Spring debe recompilarse Android con la URL HTTPS pública.
+Se revisaron `CommunityActivity`, `AdminActivity`, `OperationsActivity`, `ReportsActivity`, la navegación y las vistas MVC. La integración visual de Android conserva las categorías y el campo Otros, los validadores y Patrulla. No se verificó qué APK está instalado en el teléfono. La dirección debug sigue siendo de la red local; después de publicar Spring debe recompilarse Android con la URL HTTPS pública.
 
 ## Spring y API .NET alternativa
 

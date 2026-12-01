@@ -10,78 +10,144 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="top"
         android:orientation="vertical"
-        android:padding="24dp">
-
-        <include layout="@layout/civic_brand" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/admin_title"
-            style="@style/CivicHeading"
-            android:accessibilityHeading="true" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/admin_description"
-            style="@style/CivicBody" />
+        android:padding="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:background="@drawable/civic_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_shield" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/CivicBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_name" />
+
+                <TextView
+                    style="@style/CivicHeading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityHeading="true"
+                    android:text="@string/admin_home_title"
+                    android:textSize="22sp" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/adminProfile"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:contentDescription="@string/civic_profile"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:padding="0dp"
+                app:cornerRadius="16dp"
+                app:icon="@drawable/citizen_home_profile"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/adminActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:visibility="gone">
 
-            <TextView
-                android:id="@+id/adminWelcome"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/civic_profile"
-                android:textColor="?attr/civicColorText"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:background="@drawable/civic_card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/adminWelcome"
+                    style="@style/CivicHeading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textSize="22sp" />
+
+                <TextView
+                    style="@style/CivicBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/admin_role" />
+            </LinearLayout>
 
             <TextView
+                style="@style/CivicHeading"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/admin_role"
-                style="@style/CivicBody" />
+                android:layout_marginTop="24dp"
+                android:accessibilityHeading="true"
+                android:text="@string/admin_review_heading"
+                android:textSize="20sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/adminVerify"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="start|center_vertical"
+                android:minHeight="72dp"
+                android:text="@string/admin_verify_reports"
+                android:textAlignment="viewStart"
+                android:textSize="18sp"
+                app:cornerRadius="18dp"
+                app:icon="@drawable/nav_validar" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/adminModerate"
+                style="@style/Widget.ZonaSegura.Button.Outlined"
+                app:backgroundTint="?attr/colorSurface"
+                app:strokeColor="?attr/civicColorCardBorder"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="start|center_vertical"
+                android:minHeight="72dp"
+                android:text="@string/admin_moderation"
+                android:textAlignment="viewStart"
+                android:textSize="18sp"
+                app:cornerRadius="18dp"
+                app:icon="@drawable/nav_reportes" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/adminStatus"
+            style="@style/CivicBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="20dp"
             android:accessibilityLiveRegion="polite"
-            android:text="@string/home_checking"
-            android:textColor="?attr/civicColorSecondaryText"
-            android:textSize="15sp" />
+            android:text="@string/home_checking" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/adminRetry"
+            style="@style/Widget.ZonaSegura.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="8dp"
             android:text="@string/home_retry"
-            android:visibility="gone"
-            app:cornerRadius="14dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/adminLogout"
-            style="@style/Widget.ZonaSegura.Button.Text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/home_logout"
-            app:cornerRadius="14dp" />
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

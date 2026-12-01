@@ -1,0 +1,68 @@
+<resources>
+    <color name="auth_background">#F6F7FA</color>
+    <color name="auth_brand_surface">#D8F3EC</color>
+    <color name="auth_field_surface">#F3F3F6</color>
+    <color name="auth_border">#E2E7E5</color>
+    <color name="auth_selector_surface">#E9EDEC</color>
+    <string name="auth_network">Red de Seguridad Ciudadana</string>
+    <string name="auth_description">Plataforma comunitaria de reporte y prevención ciudadana</string>
+    <string name="auth_location">Santa Cruz de la Sierra</string>
+    <string name="auth_sign_in">Ingresar</string>
+    <string name="auth_email_placeholder">Ingresa tu correo electrónico</string>
+    <string name="auth_password_placeholder">Ingresa tu contraseña</string>
+    <string name="auth_forgot_password">¿Olvidaste tu contraseña?</string>
+    <string name="auth_community">Participa en una comunidad más segura</string>
+    <string name="auth_privacy">Privacidad y seguridad</string>
+    <string name="auth_footer">Construyendo juntos una ciudad más segura</string>
+    <string name="auth_register_intro">Crea tu cuenta para reportar incidentes y consultar tus reportes.</string>
+    <string name="auth_recover_intro">Ingresa el correo asociado a tu cuenta para solicitar la recuperación.</string>
+    <string name="auth_name">Nombre completo</string>
+    <string name="auth_password_help">Usa al menos 8 caracteres.</string>
+    <string name="auth_recover_submit">Solicitar recuperación</string>
+    <string name="auth_account_preview">Vista local. Los datos de muestra no se envían.</string>
+    <item name="authRegisterName" type="id" />
+    <item name="authAccountEmail" type="id" />
+    <item name="authRegisterPassword" type="id" />
+    <string name="auth_registration_success">Cuenta creada. Ya puedes iniciar sesión.</string>
+    <string name="auth_registration_error">No se pudo crear la cuenta. Revisa tus datos e inténtalo otra vez.</string>
+    <string name="auth_registration_loading">Creando cuenta…</string>
+    <string name="auth_name_required">Ingresa tu nombre.</string>
+    <string name="auth_password_limits">Usa al menos 8 caracteres y como máximo 72 bytes.</string>
+
+    <style name="AuthSegment" parent="Widget.ZonaSegura.Button.Text">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:textColor">@color/auth_segment_text</item>
+        <item name="backgroundTint">@color/auth_segment_background</item>
+        <item name="cornerRadius">8dp</item>
+    </style>
+
+    <style name="AuthCaption">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center_horizontal</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/login_secondary_text</item>
+    </style>
+
+    <style name="AuthFieldLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/login_text</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <style name="CitizenHomeRow" parent="CitizenHomeRowBase">
+        <item name="android:screenReaderFocusable">true</item>
+    </style>
+    <style name="CitizenHomeSection" parent="CitizenHomeSectionBase">
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+</resources>

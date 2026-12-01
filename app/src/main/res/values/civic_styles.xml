@@ -10,11 +10,13 @@
         <item name="android:lineSpacingExtra">3dp</item>
     </style>
     <style name="Widget.ZonaSegura.Button" parent="Widget.Material3.Button">
-        <item name="cornerRadius">8dp</item>
+        <item name="cornerRadius">14dp</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:minHeight">56dp</item>
     </style>
     <style name="Widget.ZonaSegura.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="cornerRadius">8dp</item>
+        <item name="cornerRadius">14dp</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:minHeight">56dp</item>
         <item name="strokeColor">?attr/civicColorBorder</item>
     </style>

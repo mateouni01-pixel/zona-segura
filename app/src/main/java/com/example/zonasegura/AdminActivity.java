@@ -10,17 +10,20 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import java.io.IOException;
 
 public class AdminActivity extends AppCompatActivity {
     private TextView welcome;
     private TextView status;
     private View retry;
+    private View actions;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if(!InterfaceNavigation.exigir(this,InterfazUsuario.ADMINISTRADOR))return;
+        if (!InterfaceNavigation.exigir(this, InterfazUsuario.ADMINISTRADOR)) return;
         setContentView(R.layout.activity_admin);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.adminRoot), (view, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -31,9 +34,38 @@ public class AdminActivity extends AppCompatActivity {
         status = findViewById(R.id.adminStatus);
         retry = findViewById(R.id.adminRetry);
         retry.setOnClickListener(view -> checkAccess());
-        findViewById(R.id.adminLogout).setOnClickListener(view -> logout());
-        InterfaceNavigation.agregarSelector(this,R.id.adminStatus);
+        actions = findViewById(R.id.adminActions);
+        findViewById(R.id.adminProfile).setOnClickListener(view -> showProfileActions());
+        findViewById(R.id.adminVerify).setOnClickListener(
+                view -> openCommunityPage(CommunityActivity.ADMIN_VERIFICATION));
+        findViewById(R.id.adminModerate).setOnClickListener(
+                view -> openCommunityPage(CommunityActivity.ADMIN_MODERATION));
         checkAccess();
+    }
+
+    private void openCommunityPage(String page) {
+        startActivity(new Intent(this, CommunityActivity.class).putExtra("page", page));
+    }
+
+    private void showProfileActions() {
+        String[] options = {
+                getString(R.string.citizen_home_switch),
+                getString(R.string.admin_guide),
+                getString(R.string.home_logout)
+        };
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.civic_profile)
+                .setItems(options, (dialog, selected) -> {
+                    if (selected == 0) {
+                        InterfaceNavigation.selector(this);
+                    } else if (selected == 1) {
+                        GuiaUsoActivity.abrir(this, InterfazUsuario.ADMINISTRADOR.rol);
+                    } else {
+                        logout();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void checkAccess() {
@@ -42,7 +74,9 @@ public class AdminActivity extends AppCompatActivity {
             openLogin();
             return;
         }
+        status.setVisibility(View.VISIBLE);
         status.setText(R.string.home_checking);
+        actions.setVisibility(View.GONE);
         retry.setVisibility(View.GONE);
         new Thread(() -> {
             AuthApi.Profile profile;
@@ -64,9 +98,9 @@ public class AdminActivity extends AppCompatActivity {
                 }
                 if (result.status == 200 && accessResult == 200) {
                     welcome.setText(getString(R.string.admin_welcome, result.name));
-                    CommunityActivity.addActions(this, R.id.adminStatus, "admin");
-                    InterfaceNavigation.agregarSelector(this,R.id.adminStatus);
                     status.setText(R.string.admin_authorized);
+                    status.setVisibility(View.GONE);
+                    actions.setVisibility(View.VISIBLE);
                 } else if (result.status == 401 || result.status == 403
                         || (result.status == 200 && (accessResult == 401 || accessResult == 403
                         || !result.hasRole("ADMINISTRADOR")))) {

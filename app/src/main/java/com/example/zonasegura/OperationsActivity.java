@@ -14,19 +14,19 @@ import java.util.*;
 
 /** Recursos, coordinación municipal y bandeja de la unidad operativa asignada. */
 public final class OperationsActivity extends AppCompatActivity {
-    private LinearLayout panel;private TextView status;private String page;private boolean busy;
+    private LinearLayout panel,record;private TextView status;private String page;private boolean busy;
     private JSONArray units=new JSONArray();private final Handler timer=new Handler(Looper.getMainLooper());
     private final Runnable refresh=new Runnable(){@Override public void run(){if(!busy)load();timer.postDelayed(this,30000);}};
     @Override protected void onCreate(Bundle state){InterfaceAppearance.apply(this);super.onCreate(state);
         page=getIntent().getStringExtra("page");if(page==null)page="Bandeja operativa";
         if(!InterfaceNavigation.exigir(this,page.equals("Bandeja operativa")?InterfazUsuario.OPERATIVA:InterfazUsuario.ALCALDIA))return;
         if(SessionStore.load(this)==null){finish();return;}
-        ScrollView scroll=new ScrollView(this);panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(24,24,24,24);scroll.addView(panel);setContentView(scroll);scroll.setBackgroundColor(InterfaceAppearance.color(this,R.attr.civicColorBackground));
+        ScrollView scroll=new ScrollView(this);panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);int inset=CivicUi.dp(this,18);panel.setPadding(inset,inset,inset,inset);scroll.addView(panel);setContentView(scroll);scroll.setBackgroundColor(InterfaceAppearance.color(this,R.attr.civicColorBackground));
         ViewCompat.setOnApplyWindowInsetsListener(scroll,(v,i)->{var b=i.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.ime());v.setPadding(b.left,b.top,b.right,b.bottom);return i;});load();
     }
     @Override protected void onResume(){super.onResume();timer.postDelayed(refresh,30000);}
     @Override protected void onPause(){timer.removeCallbacks(refresh);super.onPause();}
-    private void shell(){panel.removeAllViews();TextView title=label(page);title.setTextSize(25);title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+    private void shell(){record=null;panel.removeAllViews();CivicUi.text(panel,"ZONA SEGURA · ALCALDÍA",13,true).setTextColor(InterfaceAppearance.color(this,androidx.appcompat.R.attr.colorPrimary));CivicUi.heading(panel,page);
         status=label("");button("Actualizar",this::load);button("Volver",this::finish);
         panel.addView(GuiaUsoActivity.boton(this,SessionStore.selectedRole(this)));
         if(page.equals("Bandeja operativa"))button("Cambiar interfaz",()->InterfaceNavigation.selector(this));
@@ -46,8 +46,9 @@ public final class OperationsActivity extends AppCompatActivity {
         if(rows.length()==0)label("No hay elementos disponibles.");
         for(int i=0;i<rows.length();i++){
             JSONObject row=rows.optJSONObject(i);if(row==null)continue;
+            record=CivicUi.card(panel);
             if(page.equals("Recursos")){
-                label("#"+row.optInt("id")+" · "+row.optString("nombre")+"\n"+row.optString("tipo")+" · Unidad #"+row.optInt("unidadId")+"\n"+(row.optBoolean("activo")?"Activo":"Inactivo")+" · "+(row.optBoolean("disponible")?"Disponible":"No disponible"));
+                label("#"+row.optInt("id")+" · "+row.optString("nombre")+"\n"+resourceName(row.optString("tipo"))+" · Unidad #"+row.optInt("unidadId")+"\n"+(row.optBoolean("activo")?"Activo":"Inactivo")+" · "+(row.optBoolean("disponible")?"Disponible":"No disponible"));
                 button("Editar recurso",()->resource(row));
             }else if(page.equals("Unidades")){
                 label("#"+row.optInt("id")+" · "+row.optString("nombre"));
@@ -60,10 +61,11 @@ public final class OperationsActivity extends AppCompatActivity {
                 }
             }else order(row);
         }
+        record=null;
     }
-    private LinearLayout form(){LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(32,16,32,16);return box;}
-    private EditText input(LinearLayout box,String hint,String value){EditText field=new EditText(this);field.setHint(hint);field.setText(value);field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2000)});box.addView(field);return field;}
-    private Spinner spinner(LinearLayout box,List<String> options){Spinner s=new Spinner(this);s.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,options));box.addView(s);return s;}
+    private LinearLayout form(){LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(CivicUi.dp(this,20),CivicUi.dp(this,8),CivicUi.dp(this,20),CivicUi.dp(this,8));return box;}
+    private EditText input(LinearLayout box,String hint,String value){return CivicUi.field(box,hint,value);}
+    private Spinner spinner(LinearLayout box,List<String> options){Spinner s=new Spinner(this);s.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,options));s.setMinimumHeight(CivicUi.dp(this,52));s.setPadding(CivicUi.dp(this,12),0,CivicUi.dp(this,12),0);s.setBackground(CivicUi.surface(this,InterfaceAppearance.color(this,com.google.android.material.R.attr.colorSurface)));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=CivicUi.dp(this,10);box.addView(s,p);return s;}
     private AlertDialog dialog(String title,LinearLayout box){AlertDialog d=new AlertDialog.Builder(this).setTitle(title).setView(box).setNegativeButton("Cancelar",null).setPositiveButton("Guardar",null).create();d.setOnDismissListener(ignored->timer.postDelayed(refresh,30000));timer.removeCallbacks(refresh);d.show();return d;}
     private void newUnit(){LinearLayout f=form();EditText name=input(f,"Nombre de la unidad","");AlertDialog d=dialog("Registrar unidad",f);
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String text=name.getText().toString().trim();if(text.isEmpty()||text.length()>150){name.setError("Usa de 1 a 150 caracteres.");return;}write("POST","/api/unidades",json("nombre",text),d);});
@@ -75,19 +77,19 @@ public final class OperationsActivity extends AppCompatActivity {
         List<String> names=new ArrayList<>();List<Integer> ids=new ArrayList<>();
         for(int i=0;i<units.length();i++){JSONObject u=units.optJSONObject(i);if(u!=null&&u.optBoolean("activo")){names.add(u.optString("nombre"));ids.add(u.optInt("id"));}}
         if(ids.isEmpty()){status.setText("Primero registra una unidad activa en Unidades.");return;}
-        LinearLayout f=form();EditText name=input(f,"Nombre del recurso",old==null?"":old.optString("nombre"));Spinner type=spinner(f,Arrays.asList("PATRULLA","CUADRILLA"));Spinner unit=spinner(f,names);
+        LinearLayout f=form();EditText name=input(f,"Nombre del recurso",old==null?"":old.optString("nombre"));Spinner type=spinner(f,Arrays.asList("Patrulla","Cuadrilla de mantenimiento"));Spinner unit=spinner(f,names);
         CheckBox available=new CheckBox(this);available.setText("Disponible para asignar");available.setChecked(old==null||old.optBoolean("disponible"));f.addView(available);
         CheckBox active=new CheckBox(this);active.setText("Activo");active.setChecked(old==null||old.optBoolean("activo"));f.addView(active);
         if(old!=null){type.setSelection(old.optString("tipo").equals("CUADRILLA")?1:0);unit.setSelection(Math.max(0,ids.indexOf(old.optInt("unidadId"))));}
         AlertDialog d=dialog(old==null?"Registrar recurso":"Editar recurso",f);
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String text=name.getText().toString().trim();if(text.isEmpty()||text.length()>150){name.setError("Usa de 1 a 150 caracteres.");return;}
-            JSONObject body=json("nombre",text);put(body,"tipo",type.getSelectedItem().toString());put(body,"unidadId",ids.get(unit.getSelectedItemPosition()));put(body,"disponible",available.isChecked());put(body,"activo",active.isChecked());
+            JSONObject body=json("nombre",text);put(body,"tipo",type.getSelectedItemPosition()==1?"CUADRILLA":"PATRULLA");put(body,"unidadId",ids.get(unit.getSelectedItemPosition()));put(body,"disponible",available.isChecked());put(body,"activo",active.isChecked());
             write(old==null?"POST":"PUT","/api/recursos"+(old==null?"":"/"+old.optInt("id")),body,d);
         });
     }
     private void assign(int reportId,JSONArray resources){
         LinearLayout f=form();List<String> names=new ArrayList<>();List<JSONObject> choices=new ArrayList<>();
-        for(int i=0;i<resources.length();i++){JSONObject r=resources.optJSONObject(i);if(r!=null){names.add(r.optString("nombre")+" · "+r.optString("tipo"));choices.add(r);}}
+        for(int i=0;i<resources.length();i++){JSONObject r=resources.optJSONObject(i);if(r!=null){names.add(r.optString("nombre")+" · "+resourceName(r.optString("tipo")));choices.add(r);}}
         Spinner selected=spinner(f,names);Spinner kind=spinner(f,Arrays.asList("PATRULLAJE","MANTENIMIENTO","DERIVACION"));EditText instructions=input(f,"Instrucciones para la unidad (10–2000 caracteres)","");instructions.setMinLines(3);
         String request=UUID.randomUUID().toString();AlertDialog d=dialog("Crear orden de intervención",f);
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String text=instructions.getText().toString().trim();if(text.length()<10){instructions.setError("Describe la intervención con al menos 10 caracteres.");return;}
@@ -112,7 +114,8 @@ public final class OperationsActivity extends AppCompatActivity {
     }
     private void deliver(Runnable action){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())action.run();});}
     private static JSONObject json(String key,Object value){JSONObject j=new JSONObject();put(j,key,value);return j;}
+    private static String resourceName(String code){return code.equals("CUADRILLA")?"Cuadrilla de mantenimiento":code.equals("PATRULLA")?"Patrulla":code;}
     private static void put(JSONObject j,String key,Object value){try{j.put(key,value);}catch(JSONException e){throw new IllegalArgumentException(e);}}
-    private TextView label(String text){TextView v=new TextView(this);v.setText(text);v.setTextSize(16);v.setTextColor(InterfaceAppearance.color(this,R.attr.civicColorText));v.setPadding(8,16,8,12);panel.addView(v);return v;}
-    private void button(String text,Runnable action){MaterialButton b=new MaterialButton(this);b.setText(text);b.setOnClickListener(v->{if(!busy)action.run();});panel.addView(b);}
+    private TextView label(String text){return CivicUi.text(record==null?panel:record,text,16,false);}
+    private void button(String text,Runnable action){CivicUi.button(record==null?panel:record,text,true,()->{if(!busy)action.run();});}
 }

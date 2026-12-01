@@ -20,6 +20,7 @@ public final class ReportSyncWorker extends Worker {
         WorkManager.getInstance(context).enqueueUniqueWork("report-sync-"+id,ExistingWorkPolicy.KEEP,work);
     }
     static void resume(Context context,boolean retryErrors){
+        if (BuildConfig.OFFLINE_DEMO) return;
         int owner=SessionStore.citizenId(context);if(owner<=0)return;
         PendingReports db=PendingReports.get(context);
         for(PendingReports.Item item:db.list(context.getString(R.string.backend_base_url),owner)){

@@ -56,14 +56,14 @@ public final class PatrolActivity extends AppCompatActivity {
 
         LinearLayout header = column();
         header.setPadding(dp(20), dp(22), dp(20), dp(22));
-        header.setBackground(background(0xFF403324));
+        header.setBackground(CivicUi.surface(this, InterfaceAppearance.color(this, com.google.android.material.R.attr.colorPrimaryContainer)));
         panel.addView(header);
-        text(header, "ZONA SEGURA · OPERACIONES", 13).setTextColor(0xFFFFD69E);
-        TextView title = text(header, "Patrulla", 30);
+        text(header, "ZONA SEGURA · OPERACIONES", 13).setTextColor(InterfaceAppearance.color(this, androidx.appcompat.R.attr.colorPrimary));
+        TextView title = text(header, "Patrulla", 26);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(-1);
+        title.setTextColor(InterfaceAppearance.color(this, R.attr.civicColorText));
         ViewCompat.setAccessibilityHeading(title, true);
-        text(header, "Órdenes e intervenciones de mi unidad", 16).setTextColor(-1);
+        text(header, "Órdenes e intervenciones de mi unidad", 16).setTextColor(InterfaceAppearance.color(this, R.attr.civicColorSecondaryText));
         metrics = text(panel, "Consultando la bandeja…", 16);
         metrics.setPadding(0, dp(18), 0, dp(10));
         metrics.setTypeface(Typeface.DEFAULT_BOLD);
@@ -164,13 +164,12 @@ public final class PatrolActivity extends AppCompatActivity {
     }
 
     private void close(JSONObject order) {
-        EditText result = new EditText(this);
-        result.setHint("Describe la intervención realizada (10–2000 caracteres)");
+        LinearLayout form = column(); form.setPadding(dp(20), dp(8), dp(20), dp(8));
+        EditText result = CivicUi.field(form, "Describe la intervención realizada (10–2000 caracteres)", "");
         result.setMinLines(4);
         result.setGravity(android.view.Gravity.TOP);
         result.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         result.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2000)});
-        LinearLayout form = column(); form.setPadding(dp(20), dp(8), dp(20), dp(8)); form.addView(result);
         dialog = new AlertDialog.Builder(this).setTitle("Atender orden #" + order.optInt("id"))
                 .setMessage("Registra el resultado. Al confirmar se cierra la orden, el reporte queda atendido y el recurso vuelve a estar disponible.")
                 .setView(form).setNegativeButton("Cancelar", null).setPositiveButton("Confirmar atención", null).create();
@@ -210,16 +209,12 @@ public final class PatrolActivity extends AppCompatActivity {
     private void setBusy(boolean value) { busy = value; update.setEnabled(!value); activeTab.setEnabled(!value); closedTab.setEnabled(!value); }
     private void deliver(Runnable action) { runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) action.run(); }); }
     private LinearLayout column() { LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); return box; }
-    private GradientDrawable background(int color) { GradientDrawable shape = new GradientDrawable(); shape.setColor(color); shape.setCornerRadius(dp(16)); shape.setStroke(dp(1), InterfaceAppearance.color(this, R.attr.civicColorCardBorder)); return shape; }
+    private GradientDrawable background(int color) { return CivicUi.surface(this, color); }
     private TextView text(LinearLayout parent, String value, int size) {
-        TextView label = new TextView(this); label.setText(value); label.setTextSize(size);
-        label.setTextColor(InterfaceAppearance.color(this, R.attr.civicColorText));
-        label.setPadding(0, dp(5), 0, dp(5)); parent.addView(label); return label;
+        return CivicUi.text(parent, value, size, false);
     }
     private MaterialButton button(LinearLayout parent, String value, Runnable action, boolean outlined) {
-        MaterialButton button = outlined ? new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle) : new MaterialButton(this);
-        button.setText(value); button.setMinHeight(dp(48)); button.setOnClickListener(view -> { if (!busy) action.run(); });
-        parent.addView(button, new LinearLayout.LayoutParams(-1, -2)); return button;
+        return CivicUi.button(parent, value, outlined, () -> { if (!busy) action.run(); });
     }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 }

@@ -11,6 +11,8 @@
         <item name="colorSecondary">#1559A5</item>
         <item name="colorPrimaryContainer">#D8E7FF</item>
         <item name="colorOnPrimaryContainer">#123969</item>
+        <item name="colorSecondaryContainer">#D8E7FF</item>
+        <item name="colorOnSecondaryContainer">#123969</item>
         <item name="colorOnSurface">#182F4A</item>
         <item name="colorOnSurfaceVariant">#41546D</item>
         <item name="android:windowBackground">#F2F6FC</item>
@@ -23,11 +25,17 @@
         <item name="civicColorCardBorder">#B4C9E5</item>
         <item name="civicColorBrandMark">#3F7CC4</item>
     </style>
+    <style name="Widget.ZonaSegura.Municipal.NavigationIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">?attr/colorPrimaryContainer</item>
+    </style>
+
     <style name="Theme.ZONASEGURA.Administrador" parent="Theme.ZONASEGURA">
         <item name="colorPrimary">#6F3BA5</item>
         <item name="colorSecondary">#6F3BA5</item>
         <item name="colorPrimaryContainer">#EBDDFA</item>
         <item name="colorOnPrimaryContainer">#482269</item>
+        <item name="colorSecondaryContainer">#EBDDFA</item>
+        <item name="colorOnSecondaryContainer">#482269</item>
         <item name="colorOnSurface">#30213D</item>
         <item name="colorOnSurfaceVariant">#65516E</item>
         <item name="android:windowBackground">#F7F3FC</item>
@@ -45,6 +53,8 @@
         <item name="colorSecondary">#92500D</item>
         <item name="colorPrimaryContainer">#FFE4BD</item>
         <item name="colorOnPrimaryContainer">#52330E</item>
+        <item name="colorSecondaryContainer">#FFE4BD</item>
+        <item name="colorOnSecondaryContainer">#52330E</item>
         <item name="colorOnSurface">#403324</item>
         <item name="colorOnSurfaceVariant">#65594C</item>
         <item name="android:windowBackground">#FAF7F2</item>

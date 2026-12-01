@@ -110,9 +110,11 @@ final class AuthApi {
     }
 
     static Profile profile(String baseUrl, String token) throws IOException {
+        if (BuildConfig.OFFLINE_DEMO) return new Profile(200, "Vecina de muestra", "CIUDADANO", 1);
         if (baseUrl == null || baseUrl.isEmpty()) {
             return new Profile(-1, null, null);
         }
+
         HttpURLConnection connection = (HttpURLConnection)
                 new URL(baseUrl + "/api/auth/me").openConnection();
         connection.setRequestMethod("GET");

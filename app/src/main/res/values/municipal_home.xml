@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="municipal_coordination">Coordinación municipal</string>
+    <string name="municipal_interventions">Intervenciones</string>
+    <string name="municipal_units">Unidades</string>
+    <string name="municipal_resources">Recursos</string>
+    <string name="municipal_nav_orders">Órdenes</string>
+    <string name="municipal_nav_map">Mapa</string>
+    <string name="municipal_nav_home">Inicio</string>
+    <string name="municipal_guide">Guías de uso</string>
+</resources>

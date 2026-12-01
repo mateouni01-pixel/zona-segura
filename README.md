@@ -1,5 +1,11 @@
 # Zona Segura (Android)
 
+## Estética unificada de Android — 30/11/2026
+
+Se integra `Rediseño-final-UI` conservando las mejoras actuales de `main`: siete categorías obtenidas desde Spring, campo obligatorio de Otros con borrador, nombres y estado de las validaciones y la pantalla de Patrulla. El acceso, los tableros, mapa, reportes, selector de interfaces, guías, moderación, unidades, recursos y formularios operativos comparten botones redondeados, tarjetas y campos Material. Se mantienen los colores por rol. La etiqueta visible es **Cuadrilla de mantenimiento** y el contrato sigue enviando `CUADRILLA`.
+
+La conexión debug conserva `http://10.26.6.24:8080`; `-PzonaApiUrl` permite cambiarla. `preview` es una instalación separada con datos de muestra y las siete categorías, sin enviar reportes ni votos. La web, Spring, SQL y el paquete de hosting conservan su contenido anterior. Ver [integración Android](docs/INTEGRACION-UI-CIUDADANIA.md).
+
 ## Publicación web y API Spring — 30/11/2026
 
 La entrega para hosting incluye únicamente el panel web ASP.NET Core 10, la API Spring con Java 21 y los scripts de SQL Server. El generador [despliegue/preparar-host.ps1](despliegue/preparar-host.ps1) crea una carpeta y un ZIP con binarios Release, configuración de ejemplo e instrucciones. Ver [preparación del host](despliegue/README.md). Todavía deben elegirse el proveedor y los dominios y configurar las credenciales privadas del servidor.

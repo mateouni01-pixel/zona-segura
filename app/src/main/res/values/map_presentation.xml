@@ -1,0 +1,42 @@
+<resources>
+    <dimen name="risk_map_viewport_height">420dp</dimen>
+
+    <style name="MapFilterLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">?attr/civicColorSecondaryText</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:paddingStart">8dp</item>
+    </style>
+
+    <style name="MapFloatingButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:background">@drawable/civic_card</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+        <item name="android:elevation">2dp</item>
+    </style>
+
+    <style name="MapLegendItem">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingTop">9dp</item>
+        <item name="android:paddingBottom">9dp</item>
+        <item name="android:paddingLeft">4dp</item>
+        <item name="android:paddingRight">4dp</item>
+        <item name="android:background">@drawable/map_legend_surface</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="MapNote" parent="CivicBody">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+</resources>

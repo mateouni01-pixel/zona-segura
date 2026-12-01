@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.ZonaSegura.Demo" parent="Theme.ZonaSegura.Demo.Base">
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

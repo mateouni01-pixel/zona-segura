@@ -16,6 +16,7 @@ html, body, #map {
 }
 
 .leaflet-touch .leaflet-control-zoom {
+  margin-top: 172px;
   overflow: hidden;
   border: 1px solid #d2dfd9;
   border-radius: 14px;

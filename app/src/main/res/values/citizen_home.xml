@@ -1,0 +1,79 @@
+<resources>
+    <color name="citizen_logout">#B3261E</color>
+    <string name="citizen_profile_title">Perfil ciudadano</string>
+    <string name="citizen_profile_details">%1$s\n%2$s\n\nCorreo electrónico\n%3$s\n\nContraseña\n••••••••</string>
+    <string name="citizen_profile_email_unavailable">Vuelve a iniciar sesión para ver tu correo.</string>
+    <string name="citizen_profile_sample_email">vecina@example.invalid</string>
+    <string name="citizen_home_brand">ZONA SEGURA · SANTA CRUZ</string>
+    <string name="citizen_home_community">COMUNIDAD ACTIVA</string>
+    <string name="citizen_home_greeting">Hola, Vecino/a</string>
+    <string name="citizen_home_create">+ Crear nuevo reporte</string>
+    <string name="citizen_home_create_detail">Alerta sobre hechos que afectan la seguridad</string>
+    <string name="citizen_home_services">Servicios comunitarios</string>
+    <string name="citizen_home_map">Mapa de riesgo</string>
+    <string name="citizen_home_map_detail">Zonas con mayor densidad de reportes</string>
+    <string name="citizen_home_reports_detail">Estado y seguimiento de tus reportes</string>
+    <string name="citizen_home_validate">Validar incidentes</string>
+    <string name="citizen_home_validate_detail">Confirma reportes de la comunidad</string>
+    <string name="citizen_home_collaboration">Seguridad colaborativa</string>
+    <string name="citizen_home_guide">Guía ciudadana</string>
+    <string name="citizen_home_guide_detail">Aprende a reportar y validar incidentes</string>
+    <string name="citizen_home_switch">Cambiar interfaz</string>
+
+    <style name="CitizenHomeRowBase">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:minHeight">72dp</item>
+        <item name="android:padding">14dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">@drawable/citizen_home_surface</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="CitizenHomeRow" parent="CitizenHomeRowBase" />
+
+    <style name="CitizenHomeIcon">
+        <item name="android:layout_width">44dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:background">@drawable/citizen_home_icon</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="tint">@color/login_primary</item>
+    </style>
+
+    <style name="CitizenHomeRowCopy">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="CitizenHomeRowTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/login_text</item>
+        <item name="android:textSize">19sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="CitizenHomeRowSubtitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/login_secondary_text</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="CitizenHomeSectionBase">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="android:layout_marginBottom">2dp</item>
+        <item name="android:textColor">@color/login_text</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="CitizenHomeSection" parent="CitizenHomeSectionBase" />
+</resources>

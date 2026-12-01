@@ -1,79 +1,217 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/homeRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/login_background"
-    android:fillViewport="true">
+    android:background="@color/auth_background"
+    android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="top"
-        android:orientation="vertical"
-        android:padding="24dp">
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp">
 
-        <include layout="@layout/civic_brand" />
+        <ImageView
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_shield" />
 
-        <TextView
-            android:id="@+id/homeWelcome"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/home_welcome_loading"
-            style="@style/CivicHeading"
-            android:accessibilityHeading="true" />
+        <LinearLayout style="@style/CitizenHomeRowCopy">
+            <TextView
+                style="@style/CitizenHomeRowSubtitle"
+                android:text="@string/citizen_home_brand" />
+            <TextView
+                style="@style/CitizenHomeRowTitle"
+                android:accessibilityHeading="true"
+                android:text="@string/home_welcome_loading" />
+        </LinearLayout>
 
-        <TextView
-            android:id="@+id/homeStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/civic_card"
-            android:padding="16dp"
-            android:accessibilityLiveRegion="polite"
-            android:text="@string/home_checking"
-            style="@style/CivicBody" />
-
-
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/createReportButton"
-            android:minHeight="64dp"
-            android:layout_marginTop="24dp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/report_create"
+        <ImageButton
+            android:id="@+id/profileButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/citizen_home_primary"
+            android:contentDescription="@string/civic_profile"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/citizen_home_profile"
             android:visibility="gone"
-            app:cornerRadius="16dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/reportsButton"
-            app:icon="@drawable/nav_reportes"
-            android:gravity="start|center_vertical"
-            style="?attr/materialButtonOutlinedStyle"
-            android:layout_marginTop="16dp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/reports_title"
-            android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/retryButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/home_retry"
-            android:visibility="gone"
-            app:cornerRadius="14dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/logoutButton"
-            style="@style/Widget.ZonaSegura.Button.Text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/home_logout"
-            app:cornerRadius="14dp" />
+            app:tint="@color/white" />
     </LinearLayout>
-</ScrollView>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="20dp">
+
+            <TextView
+                android:id="@+id/homeStatus"
+                style="@style/CitizenHomeRowSubtitle"
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:text="@string/home_checking" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/retryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_retry"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/homeActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/homeWelcome"
+                    style="@style/CivicHeading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:accessibilityHeading="true"
+                    android:text="@string/citizen_home_greeting"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/createReportButton"
+                    style="@style/CitizenHomeRow"
+                    android:layout_marginTop="16dp"
+                    android:minHeight="88dp"
+                    android:background="@drawable/citizen_home_primary">
+                    <ImageView
+                        style="@style/CitizenHomeIcon"
+                        android:src="@drawable/nav_reportes"
+                        android:backgroundTint="#237873"
+                        app:tint="@color/white" />
+                    <LinearLayout style="@style/CitizenHomeRowCopy">
+                        <TextView
+                            style="@style/CitizenHomeRowTitle"
+                            android:text="@string/citizen_home_create"
+                            android:textColor="@color/white" />
+                        <TextView
+                            style="@style/CitizenHomeRowSubtitle"
+                            android:text="@string/citizen_home_create_detail"
+                            android:textColor="#D8F3EC" />
+                    </LinearLayout>
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/auth_arrow"
+                        app:tint="@color/white" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/CitizenHomeSection"
+                    android:text="@string/citizen_home_services" />
+
+                <LinearLayout
+                    android:id="@+id/homeMap"
+                    style="@style/CitizenHomeRow">
+                    <ImageView
+                        style="@style/CitizenHomeIcon"
+                        android:src="@drawable/nav_mapa" />
+                    <LinearLayout style="@style/CitizenHomeRowCopy">
+                        <TextView
+                            style="@style/CitizenHomeRowTitle"
+                            android:text="@string/citizen_home_map" />
+                        <TextView
+                            style="@style/CitizenHomeRowSubtitle"
+                            android:text="@string/citizen_home_map_detail" />
+                    </LinearLayout>
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/auth_arrow"
+                        app:tint="@color/login_secondary_text" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/reportsButton"
+                    style="@style/CitizenHomeRow">
+                    <ImageView
+                        style="@style/CitizenHomeIcon"
+                        android:src="@drawable/nav_reportes" />
+                    <LinearLayout style="@style/CitizenHomeRowCopy">
+                        <TextView
+                            style="@style/CitizenHomeRowTitle"
+                            android:text="@string/reports_title" />
+                        <TextView
+                            style="@style/CitizenHomeRowSubtitle"
+                            android:text="@string/citizen_home_reports_detail" />
+                    </LinearLayout>
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/auth_arrow"
+                        app:tint="@color/login_secondary_text" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/homeValidate"
+                    style="@style/CitizenHomeRow">
+                    <ImageView
+                        style="@style/CitizenHomeIcon"
+                        android:src="@drawable/nav_validar" />
+                    <LinearLayout style="@style/CitizenHomeRowCopy">
+                        <TextView
+                            style="@style/CitizenHomeRowTitle"
+                            android:text="@string/citizen_home_validate" />
+                        <TextView
+                            style="@style/CitizenHomeRowSubtitle"
+                            android:text="@string/citizen_home_validate_detail" />
+                    </LinearLayout>
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/auth_arrow"
+                        app:tint="@color/login_secondary_text" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/CitizenHomeSection"
+                    android:text="@string/citizen_home_collaboration" />
+
+                <LinearLayout
+                    android:id="@+id/homeGuide"
+                    style="@style/CitizenHomeRow">
+                    <ImageView
+                        style="@style/CitizenHomeIcon"
+                        android:src="@drawable/auth_shield_outline" />
+                    <LinearLayout style="@style/CitizenHomeRowCopy">
+                        <TextView
+                            style="@style/CitizenHomeRowTitle"
+                            android:text="@string/citizen_home_guide" />
+                        <TextView
+                            style="@style/CitizenHomeRowSubtitle"
+                            android:text="@string/citizen_home_guide_detail" />
+                    </LinearLayout>
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/auth_arrow"
+                        app:tint="@color/login_secondary_text" />
+                </LinearLayout>
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
