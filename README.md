@@ -4,7 +4,7 @@
 
 Se integra `Rediseño-final-UI` conservando las mejoras actuales de `main`: siete categorías obtenidas desde Spring, campo obligatorio de Otros con borrador, nombres y estado de las validaciones y la pantalla de Patrulla. El acceso, los tableros, mapa, reportes, selector de interfaces, guías, moderación, unidades, recursos y formularios operativos comparten botones redondeados, tarjetas y campos Material. Se mantienen los colores por rol. La etiqueta visible es **Cuadrilla de mantenimiento** y el contrato sigue enviando `CUADRILLA`.
 
-La conexión debug conserva `http://10.26.6.24:8080`; `-PzonaApiUrl` permite cambiarla. `preview` es una instalación separada con datos de muestra y las siete categorías, sin enviar reportes ni votos. La web, Spring, SQL y el paquete de hosting conservan su contenido anterior. Ver [integración Android](docs/INTEGRACION-UI-CIUDADANIA.md).
+La conexión debug conserva `http://192.168.0.5:8080`; `-PzonaApiUrl` permite cambiarla. `preview` es una instalación separada con datos de muestra y las siete categorías, sin enviar reportes ni votos. La web, Spring, SQL y el paquete de hosting conservan su contenido anterior. Ver [integración Android](docs/INTEGRACION-UI-CIUDADANIA.md).
 
 ## Publicación web y API Spring — 30/11/2026
 
@@ -34,7 +34,7 @@ Instalar el APK actualizado en `app/build/outputs/apk/debug/app-debug.apk`, rein
 
 ## API Spring por Wi-Fi — 27/11/2026
 
-Android debug apunta a Spring en `http://10.26.6.24:8080`. Ambos proyectos MVC consumen Spring en `http://127.0.0.1:8080/` durante Development y en `https://localhost:8443/` con la configuración HTTPS general. La web conserva su dirección Wi-Fi `http://10.26.6.24:58875`. El contrato HTTP compartido permite cambiar de backend mediante la URL; hay que volver a iniciar sesión con una cuenta de la base `ZonaSegura` de Spring. Recompilar e instalar Android para actualizar la dirección incluida en el APK.
+Android debug apunta a Spring en `http://192.168.0.5:8080`. Ambos proyectos MVC consumen Spring en `http://127.0.0.1:8080/` durante Development y en `https://localhost:8443/` con la configuración HTTPS general. La web conserva su dirección Wi-Fi `http://192.168.0.5:58875`. El contrato HTTP compartido permite cambiar de backend mediante la URL; hay que volver a iniciar sesión con una cuenta de la base `ZonaSegura` de Spring. Recompilar e instalar Android para actualizar la dirección incluida en el APK.
 
 Iniciar Spring por Wi-Fi desde `backend-spring/iniciar-wifi.cmd` y ejecutar el panel MVC con su perfil Development. Una variable `Api__BaseUrl` tiene prioridad sobre los archivos de configuración: quitarla o apuntarla a Spring si se configuró previamente para .NET. `04_Codigo/iniciar-prueba-net.cmd` conserva la demo .NET independiente y fuerza ese backend únicamente al usar ese lanzador. Las direcciones de entregas anteriores que siguen son históricas.
 
@@ -66,7 +66,7 @@ El formulario consulta GPS y ubicación por red, como el mapa. Reutiliza posicio
 
 ## Prueba por Wi-Fi — 27/11/2026
 
-La compilación debug usa por defecto `http://10.26.6.24:8080`, la IP Wi-Fi actual de la PC. Android debug permite HTTP para esa IP. Recompilar e instalar el APK actualizado; abrir `backend-spring/iniciar-wifi.cmd` para iniciar la API sin ADB, con SQL Server activo. Comprobar desde el celular `http://10.26.6.24:8080/api/conexion` antes de iniciar sesión. Ambos equipos deben estar en la misma red y el firewall debe permitir Java en el puerto 8080. Si cambia la IP, actualizar la URL debug y el dominio permitido en `app/src/debug/res/xml/debug_network_security_config.xml`, y volver a compilar. Se conserva la opción `-PzonaApiUrl` para seleccionar otra URL; si usa HTTP, también requiere un dominio permitido en debug. La versión release sigue exigiendo HTTPS.
+La compilación debug usa por defecto `http://192.168.0.5:8080`, la IP Wi-Fi actual de la PC. Android debug permite HTTP para esa IP. Recompilar e instalar el APK actualizado; abrir `backend-spring/iniciar-wifi.cmd` para iniciar la API sin ADB, con SQL Server activo. Comprobar desde el celular `http://192.168.0.5:8080/api/conexion` antes de iniciar sesión. Ambos equipos deben estar en la misma red y el firewall debe permitir Java en el puerto 8080. Si cambia la IP, actualizar la URL debug y el dominio permitido en `app/src/debug/res/xml/debug_network_security_config.xml`, y volver a compilar. Se conserva la opción `-PzonaApiUrl` para seleccionar otra URL; si usa HTTP, también requiere un dominio permitido en debug. La versión release sigue exigiendo HTTPS.
 
 ## Estructura incluida en Git
 

@@ -24,11 +24,11 @@ Pasaron 215 comprobaciones MVC con API simulada, incluidas cancelaciones de peti
 
 ## Abrir el panel con doble clic (27/11/2026)
 
-Abrir `iniciar-panel.cmd` en esta carpeta. Usa Spring en `http://127.0.0.1:8080/`, inicia el panel en segundo plano y abre `https://localhost:58874/`. Si el panel ya está encendido en cualquiera de las dos copias, abre la instancia existente. CMD permanece visible con el resultado; se puede cerrar después. HTTP local: `http://localhost:58875/`; por Wi-Fi: `http://10.26.6.24:58875/`. Primero iniciar Spring con `backend-spring/iniciar-wifi.cmd`; su consola también conserva ahora el mensaje cuando la API ya está encendida. Si el panel falla al iniciar, revisar `bin/arranque/panel-stdout.log` y `bin/arranque/panel-stderr.log`.
+Abrir `iniciar-panel.cmd` en esta carpeta. Usa Spring en `http://127.0.0.1:8080/`, inicia el panel en segundo plano y abre `https://localhost:58874/`. Si el panel ya está encendido en cualquiera de las dos copias, abre la instancia existente. CMD permanece visible con el resultado; se puede cerrar después. HTTP local: `http://localhost:58875/`; por Wi-Fi: `http://192.168.0.5:58875/`. Primero iniciar Spring con `backend-spring/iniciar-wifi.cmd`; su consola también conserva ahora el mensaje cuando la API ya está encendida. Si el panel falla al iniciar, revisar `bin/arranque/panel-stdout.log` y `bin/arranque/panel-stderr.log`.
 
 ## API Spring y Wi-Fi (26/11/2026)
 
-En Development se consume Spring en `http://127.0.0.1:8080/`; la configuración HTTPS general apunta a `https://localhost:8443/`. El perfil web conserva HTTPS en localhost:58874 y escucha HTTP en las interfaces de red por 58875, con el host Wi-Fi actual `10.26.6.24` autorizado. La misma configuración está en ambas copias del panel. Iniciar sesión nuevamente con una cuenta de la base `ZonaSegura` de Spring.
+En Development se consume Spring en `http://127.0.0.1:8080/`; la configuración HTTPS general apunta a `https://localhost:8443/`. El perfil web conserva HTTPS en localhost:58874 y escucha HTTP en las interfaces de red por 58875, con el host Wi-Fi actual `192.168.0.5` autorizado. La misma configuración está en ambas copias del panel. Iniciar sesión nuevamente con una cuenta de la base `ZonaSegura` de Spring.
 
 Iniciar Spring desde `../backend-spring/iniciar-wifi.cmd` y ejecutar este proyecto con el perfil Development. Si existe una variable `Api__BaseUrl`, quitarla o apuntarla a Spring porque tiene prioridad sobre appsettings. El lanzador `04_Codigo/iniciar-prueba-net.cmd`, en la carpeta general, conserva la demo .NET y fuerza ese backend al utilizarlo. El GPS del navegador por Wi-Fi requiere un HTTPS válido para la dirección utilizada.
 

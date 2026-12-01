@@ -27,7 +27,7 @@ android {
 
     buildTypes {
         debug {
-            resValue("string", "backend_base_url", providers.gradleProperty("zonaApiUrl").getOrElse("http://10.26.6.24:8080"))
+            resValue("string", "backend_base_url", providers.gradleProperty("zonaApiUrl").getOrElse("http://192.168.0.5:8080"))
         }
         create("preview") {
             initWith(getByName("debug"))
