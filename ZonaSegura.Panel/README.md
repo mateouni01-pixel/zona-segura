@@ -1,5 +1,21 @@
 # Panel institucional Zona Segura
 
+## Elegir API Spring o ASP.NET Core (01/12/2026)
+
+El lanzador permite cambiar la API del panel sin modificar las configuraciones del hosting. Primero iniciar el backend elegido; para ASP.NET Core usar `ZonaSegura.Api` con su perfil HTTP en el puerto 5080 y la base existente `ZonaSeguraEntregaApi`. No se crean cuentas, datos de ejemplo ni migraciones al cambiar la conexion.
+
+Desde esta carpeta:
+
+```powershell
+./iniciar-panel.ps1 -Backend AspNet -Actualizar
+# Para volver a Spring, con Spring iniciado en 8080:
+./iniciar-panel.ps1 -Backend Spring -Actualizar
+```
+
+La eleccion se recuerda localmente en `bin/arranque/backend.txt` de ambas copias del panel. Despues puede abrirse `iniciar-panel.cmd` normalmente. El lanzador comprueba la conexion y la base del backend antes de reemplazar una instancia; si hay un panel con otra API, exige `-Actualizar`. Compila antes de detener el proceso anterior y solo reinicia procesos identificados de este panel. El arranque incluye la URL de la API explicitamente para poder comprobarla al reutilizar la instancia.
+
+La web sigue en `http://localhost:58875/` y `https://localhost:58874/`. Swagger de la API .NET: `http://localhost:5080/swagger`. Volver a iniciar sesion con una cuenta de la API elegida: las cuentas, contrasenas y JWT de Spring y .NET son independientes. Las funciones recientes de eliminar unidades, retirar miembros y eliminar reportes desde Administracion siguen siendo exclusivas de Spring; seleccionar .NET no incorpora esos endpoints a esa API.
+
 ## ID y nombre de las cuentas operativas (30/11/2026)
 
 En **Alcaldía > Unidades operativas** se muestra una tabla con ID de usuario, nombre y unidad actual. Las cuentas sin unidad aparecen como **Disponibles para asociar**. El formulario permite elegir `#ID · Nombre` y muestra los miembros activos de cada unidad. Las cuentas inactivas o sancionadas se excluyen del catálogo. Cambiar de unidad una cuenta ya asociada conserva el comportamiento existente y se explica antes de confirmar.
