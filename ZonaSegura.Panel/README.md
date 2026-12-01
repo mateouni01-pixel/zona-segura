@@ -14,7 +14,7 @@ Desde esta carpeta:
 
 La eleccion se recuerda localmente en `bin/arranque/backend.txt` de ambas copias del panel. Despues puede abrirse `iniciar-panel.cmd` normalmente. El lanzador comprueba la conexion y la base del backend antes de reemplazar una instancia; si hay un panel con otra API, exige `-Actualizar`. Compila antes de detener el proceso anterior y solo reinicia procesos identificados de este panel. El arranque incluye la URL de la API explicitamente para poder comprobarla al reutilizar la instancia.
 
-La web sigue en `http://localhost:58875/` y `https://localhost:58874/`. Swagger de la API .NET: `http://localhost:5080/swagger`. Volver a iniciar sesion con una cuenta de la API elegida: las cuentas, contrasenas y JWT de Spring y .NET son independientes. Las funciones recientes de eliminar unidades, retirar miembros y eliminar reportes desde Administracion siguen siendo exclusivas de Spring; seleccionar .NET no incorpora esos endpoints a esa API.
+La web sigue en `http://localhost:58875/` y `https://localhost:58874/`. Swagger de la API .NET: `http://localhost:5080/swagger`. Volver a iniciar sesion con una cuenta de la API elegida: las cuentas, contrasenas y JWT de Spring y .NET son independientes. El codigo de la API .NET incorpora desde el 01/12 las rutas para eliminar unidades, retirar miembros y eliminar reportes desde Administracion. Su activacion local sigue pendiente: Windows bloqueo la DLL nueva (`0x800711C7`) y se conserva la instancia anterior, que no ofrece esas rutas. Estado y comprobaciones: [repositorio de la API .NET](https://github.com/mateouni01-pixel/Zona-Segura-Api/blob/main/Pruebas/VERIFICACION-BAJAS-2026-12-01.md).
 
 ## ID y nombre de las cuentas operativas (30/11/2026)
 
